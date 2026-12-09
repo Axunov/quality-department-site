@@ -5,6 +5,8 @@ import { portalLocale, portalRoles, portalUI } from "@/data/portal";
 import { enabled as allowanceEnabled } from "@/lib/allowance/server";
 import { language, translator } from "@/lib/allowance/text";
 
+export const dynamic = "force-dynamic";
+
 const icons = { student: GraduationCap, teacher: Users, accreditation: Landmark, admin: ShieldCheck };
 
 export default async function PortalPage({ params }: { params: Promise<{ locale: string }> }) {
