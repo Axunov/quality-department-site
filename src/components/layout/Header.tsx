@@ -1,4 +1,5 @@
 "use client";
+import { supplementMenu } from "@/lib/supplements/copy";
 import AccountGateway from "./AccountGateway";
 import { learningLocale, learningQualityCopy } from "@/data/learningQualityCopy";
 import { surveyText } from "@/lib/surveyI18n";
@@ -73,11 +74,12 @@ export function Header() {
   { href: "/employees", label: t("employees") },
   { href: "/news", label: t("news") },
   { href: "/accreditation", label: t("accreditation") },
+  { href: "/supplements", label: supplementMenu[currentLocale] },
   { href: "/contacts", label: t("contacts") },
   ];
 
   const main = navItems.slice(0,4);
-  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation"].includes(item.href));
+  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation","/supplements"].includes(item.href));
   const resources = navItems.filter(item => ["/news","/employees","/contacts"].includes(item.href));
   const isActive = (href:string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   const sections = [[portal.services,services],[portal.quality,portalItems],[portal.resources,resources]] as const;

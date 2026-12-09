@@ -24,6 +24,9 @@ const nextConfig: NextConfig = {
     return Object.entries(assetReplacements).map(([source,destination])=>({source,destination,permanent:true}));
   },
   async headers() {
+    const supplementsUrl = process.env.SUPPLEMENTS_SUPABASE_URL;
+    const parsed = supplementsUrl && URL.canParse(supplementsUrl) ? new URL(supplementsUrl) : null;
+    const supplementsOrigin = process.env.SUPPLEMENTS_ENABLED === "true" && parsed?.protocol === "https:" ? ` ${parsed.origin}` : "";
     const contentSecurityPolicy = [
       "default-src 'self'",
       "base-uri 'self'",
@@ -33,7 +36,7 @@ const nextConfig: NextConfig = {
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.supabase.co",
-      "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com",
+      `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com${supplementsOrigin}`,
       "frame-src https://www.google.com https://maps.google.com https://challenges.cloudflare.com",
       "media-src 'self' blob: https://*.supabase.co",
       "font-src 'self' data:",
