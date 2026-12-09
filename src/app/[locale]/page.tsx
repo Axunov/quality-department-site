@@ -10,6 +10,7 @@ import { surveyText } from "@/lib/surveyI18n";
 import { ParallaxFrame, Reveal } from "@/components/motion/UnifiedMotion";
 import { ServiceHub } from "@/components/home/ServiceHub";
 import PublicSiteChat from "@/components/student/PublicSiteChat";
+import { portalText } from "@/lib/supplements/copy";
 import { HomeEditorNote } from "@/components/home/HomeEditorNote";
 
 export const revalidate = 300;
@@ -35,6 +36,11 @@ export default async function HomePage({params}:{params:Promise<{locale:string}>
     <p className="hero-campus-caption"><span>{l==='uz'?'Bizning institut':l==='en'?'Our institute':'Наш институт'}</span>{l==='uz'?"SBUMIPTK · Toşkent":l==='en'?'SBUMIPTK · Tashkent':'СБУМИПТК · Ташкент'}</p>
    </div>
   </section>
+  <div className="container-main py-5">
+   <Link href="/supplements" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0b3b78] px-5 py-3 font-semibold !text-white hover:bg-[#0e4e9e]">
+    {portalText[l].openPortal}<ArrowUpRight size={18} aria-hidden />
+   </Link>
+  </div>
   <HomeEditorNote locale={l}/>
   <div className="container-main home-publications">
   <Reveal><section className="home-publication-section" aria-labelledby="home-news"><div className="section-heading"><div><p className="section-eyebrow">{t.centre}</p><h2 id="home-news" className="mt-2 text-3xl font-bold tracking-tight">{t.news}</h2></div><Link href="/news" className="text-sm font-semibold text-blue-700">{t.allNews} →</Link></div>

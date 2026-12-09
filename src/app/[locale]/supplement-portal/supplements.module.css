@@ -80,3 +80,38 @@
 @media (max-width: 700px) {
   .hero, .info, .split { grid-template-columns: minmax(0, 1fr); }
 }
+
+.portalShell { min-height: 100vh; background: #edf3f8; }
+:global(html.dark) .portalShell { background: #0b1928; }
+.topbar { background: #10293c; color: #fff; border-bottom: 1px solid #294759; }
+.topbarInner, .portalMain { width: min(1120px, calc(100% - 2rem)); margin-inline: auto; }
+.topbarInner { min-height: 67px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .7rem 1.6rem; padding-block: .7rem; }
+.brand { display: inline-flex; align-items: center; gap: .7rem; color: #fff; font-weight: 800; }
+.brandIcon { display: grid; place-items: center; width: 2.45rem; height: 2.45rem; border-radius: .65rem; color: #9ee6de; background: #234c5f; }
+.portalNav { display: flex; gap: .85rem 1.3rem; flex-wrap: wrap; font-size: .9rem; }
+.portalNav a { color: #f0f6fc; }
+.portalNav .parentSite { color: #a9e7df; }
+.portalMain { padding-block: clamp(1rem, 3vw, 2rem) 4rem; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; }
+.tools:has(> :only-child) { justify-content: end; }
+.languages { display: flex; gap: .27rem; padding: .22rem; background: var(--paper); border: 1px solid var(--line); border-radius: .7rem; }
+.languages a { padding: .35rem .58rem; color: var(--muted); font-size: .86rem; font-weight: 750; border-radius: .4rem; }
+.languages a[aria-current] { background: var(--accent); color: var(--action); }
+.staffSection { display: grid; gap: .8rem; padding-block: .4rem; }
+.staffSection h2 { display: flex; align-items: center; gap: .45rem; font-size: 1.25rem; font-weight: 800; }
+.roleGrid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: .8rem; }
+.roleCard { display: grid; grid-template-rows: auto auto 1fr auto; align-items: start; gap: .6rem; min-width: 0; padding: 1rem; background: var(--paper); border: 1px solid var(--line); border-radius: 1rem; color: var(--ink); }
+.roleCard:hover { border-color: var(--action); }
+.cardIcon { display: grid; width: 2.55rem; height: 2.55rem; place-items: center; border-radius: .75rem; background: var(--accent); color: var(--action); }
+.roleCard h3 { font-weight: 800; line-height: 1.35; }
+.roleCard p, .cabinetHero p { color: var(--muted); line-height: 1.55; }
+.cardAction { font-weight: 750; color: var(--action); font-size: .9rem; }
+.textLink { color: var(--action); text-decoration: underline; text-underline-offset: .18em; font-weight: 700; }
+.cabinetHero { display: grid; gap: .8rem; border-radius: 1.2rem; padding: clamp(1.2rem, 4vw, 2.4rem); background: var(--paper); border: 1px solid var(--line); }
+.cabinetHero h1 { font-size: clamp(1.8rem, 4vw, 2.8rem); line-height: 1.15; font-weight: 800; }
+.exampleGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem),1fr)); gap: .65rem; margin-top: .85rem; }
+.exampleGrid div { background: var(--surface); border-radius: .65rem; padding: .7rem .85rem; overflow-wrap: anywhere; }
+.exampleGrid dt { color: var(--muted); font-size: .86rem; }
+.exampleGrid dd { margin: .25rem 0 0; font-weight: 750; }
+@media (max-width: 940px) { .roleGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 475px) { .roleGrid { grid-template-columns: minmax(0,1fr); } }

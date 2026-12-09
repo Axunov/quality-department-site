@@ -3,7 +3,8 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { criterionLimit, degreeCap, estimate, supplementCriteria, type Degree, type EvidenceInput } from "@/lib/supplements/calculation";
-import { evidenceHints, getSupplementCopy, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
+import { areaRole, portalAreas, portalPath, type PortalArea } from "@/lib/supplements/portal";
+import { evidenceHints, getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
 import styles from "./supplements.module.css";
 
 type Copy = ReturnType<typeof getSupplementCopy>;
@@ -107,8 +108,9 @@ export function Calculator({ locale }: { locale: SupplementLocale }) {
   </section>;
 }
 
-export function Workspace({ locale, url, publishableKey }: { locale: SupplementLocale; url: string; publishableKey: string }) {
+export function Workspace({ locale, url, publishableKey, area }: { locale: SupplementLocale; url: string; publishableKey: string; area: PortalArea }) {
   const t = getSupplementCopy(locale);
+  const copy = portalText[locale];
   const client = useMemo(() => createClient(url, publishableKey, {
     auth: { storageKey: "okko-supplements-auth", flowType: "implicit" },
   }), [url, publishableKey]);
@@ -128,10 +130,11 @@ export function Workspace({ locale, url, publishableKey }: { locale: SupplementL
     return data;
   }, [client]);
 
+  const role = areaRole[area];
   const refresh = useCallback(async (user: string) => {
-    const next: State = await rpc("state");
+    const next: State = await rpc("state", { scope: role });
     if (activeIdentity.current === user) setState(next);
-  }, [rpc]);
+  }, [rpc, role]);
 
   useEffect(() => {
     const { data: { subscription } } = client.auth.onAuthStateChange((event, session) => {
@@ -205,13 +208,23 @@ export function Workspace({ locale, url, publishableKey }: { locale: SupplementL
   };
   const status = error ? <p className={styles.error} role="alert">{t(error)}</p>
     : notice ? <p className={styles.notice} role="status">{t(notice)}</p> : null;
+  const ownArea = state?.profile && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === state.profile?.role);
+  const wrongArea = role !== "teacher" && state?.profile?.active && state.profile.role !== role;
   let content: ReactNode;
   if (identity === undefined) content = <p>{t("loading")}</p>;
-  else if (!identity || recovery) content = <AuthForm client={client} locale={locale} recovery={recovery} busy={busy}
+  else if (!identity || recovery) content = <AuthForm client={client} locale={locale} area={area} recovery={recovery} busy={busy}
     onAuth={work} authResult={authResult} onRecovered={() => setRecovery(false)} />;
   else if (!state) content = error
     ? <Button onClick={() => void work(() => refresh(identity))} disabled={busy}>{t("retry")}</Button>
     : <p>{t("loading")}</p>;
+  else if (wrongArea) content = <div className={styles.stack}>
+    <p className={styles.notice}>{copy.roleMismatch}</p>
+    {ownArea && <a className={styles.textLink} href={portalPath(locale, ownArea)}>{copy[ownArea]}</a>}
+  </div>;
+  else if (!state.profile && area !== "registration" && area !== "teacher") content = <div className={styles.stack}>
+    <p className={styles.notice}>{copy.roleMismatch}</p>
+    <a className={styles.textLink} href={portalPath(locale, "registration")}>{copy.registration}</a>
+  </div>;
   else if (!state.profile) content = <form className={styles.stack} onSubmit={event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
@@ -223,38 +236,40 @@ export function Workspace({ locale, url, publishableKey }: { locale: SupplementL
     </div><Button primary disabled={busy}>{t("activate")}</Button>
   </form>;
   else if (!state.profile.active) content = <p className={styles.notice}>{t("pending")}</p>;
+  else if (area === "registration") content = <a className={styles.textLink} href={portalPath(locale, "teacher")}>{copy.teacher}</a>;
   else if (state.needs_mfa) content = <StaffVerification client={client} t={t} busy={busy}
     work={work} finish={() => refresh(identity)} />;
   else {
     const profile = state.profile;
-    const app = state.applications.find(item => item.id === selected);
+    const applications = state.applications;
+    const app = applications.find(item => item.id === selected);
     content = <>
-      {profile.role === "admin" && <People locale={locale} users={state.people} run={run} busy={busy} />}
-      {profile.role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
-      <div className={`${styles.split} ${styles.stack}`}>
+      {role === "admin" && <People locale={locale} users={state.people} run={run} busy={busy} />}
+      {role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
+      {role !== "accountant" && <div className={`${styles.split} ${styles.stack}`}>
         <div className={styles.list}>
-          <h3>{t(profile.role === "teacher" || profile.role === "accountant" ? "mine" : "cases")}</h3>
-          <button type="button" className={`${styles.button} ${styles.caseButton}`}
-            aria-pressed={selected === "new"} onClick={() => setSelected("new")}>{t("newCase")}</button>
-          {!state.applications.length && <p className={styles.help}>{t("noCases")}</p>}
-          {state.applications.map(item => <button type="button" key={item.id} className={`${styles.button} ${styles.caseButton}`}
+          <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
+          {role === "teacher" && <button type="button" className={`${styles.button} ${styles.caseButton}`}
+            aria-pressed={selected === "new"} onClick={() => setSelected("new")}>{t("newCase")}</button>}
+          {!applications.length && <p className={styles.help}>{t("noCases")}</p>}
+          {applications.map(item => <button type="button" key={item.id} className={`${styles.button} ${styles.caseButton}`}
             aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
             {item.reporting_year} · {item.degree.toUpperCase()} · {t(item.status)}{item.owner_id !== profile.id && <><br />{item.name}</>}
           </button>)}
         </div>
         <div>
-          {selected === "new" ? <NewApplication locale={locale} run={run} busy={busy} />
+          {selected === "new" && role === "teacher" ? <NewApplication locale={locale} run={run} busy={busy} />
             : app ? <Dossier key={app.id + app.status + (app.review_note ?? "")} app={app} profile={profile} people={state.people}
               locale={locale} busy={busy} run={run} upload={upload} open={open}
               transact={(op, build) => work(async () => mutate(op, await build()), "ok")} />
               : <p className={styles.help}>{t("chooseCase")}</p>}
         </div>
-      </div>
+      </div>}
     </>;
   }
   return <section className={styles.panel} id="supplement-account" aria-busy={busy}>
     <div className={styles.row}>
-      <h2>{state?.profile?.active ? t(state.profile.role) : t("account")}</h2>
+      <h2>{state?.profile?.active && !wrongArea ? t(role) : t("account")}</h2>
       {identity && <Button disabled={busy} onClick={() => void work(async () => {
         await authResult(client.auth.signOut({ scope:"local" }));
         setRecovery(false);
@@ -264,23 +279,20 @@ export function Workspace({ locale, url, publishableKey }: { locale: SupplementL
   </section>;
 }
 
-function AuthForm({ client, locale, recovery, busy, onAuth, authResult, onRecovered }: {
-  client: SupabaseClient; locale: SupplementLocale; recovery: boolean; busy: boolean;
+function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, onRecovered }: {
+  client: SupabaseClient; locale: SupplementLocale; area: PortalArea; recovery: boolean; busy: boolean;
   onAuth: (action: () => Promise<void>, message?: CopyKey) => Promise<void>;
   authResult: (res: Promise<{ error: unknown }>) => Promise<void>;
   onRecovered: () => void;
 }) {
   const t = getSupplementCopy(locale);
-  const [mode, setMode] = useState<"signIn" | "signUp" | "reset">("signIn");
+  const [reset, setReset] = useState(false);
+  const mode = reset ? "reset" : area === "registration" ? "signUp" : "signIn";
   return <div className={styles.stack}>
-    {!recovery && <div className={styles.row}>
-      {(["signIn", "signUp", "reset"] as const).map(action => <Button key={action} pressed={mode === action}
-        disabled={busy} onClick={() => setMode(action)}>{t(action)}</Button>)}
-    </div>}
     <form className={styles.stack} onSubmit={handleForm(data => onAuth(async () => {
       const email = formString(data, "email").trim();
       const password = formString(data, "password");
-      const redirectTo = location.origin + "/" + locale + "/supplements";
+      const redirectTo = location.origin + portalPath(locale, area === "registration" ? "teacher" : area);
       if (recovery) {
         await authResult(client.auth.updateUser({ password }));
         onRecovered();
@@ -297,6 +309,7 @@ function AuthForm({ client, locale, recovery, busy, onAuth, authResult, onRecove
       </div>
       <Button primary disabled={busy}>{t(recovery ? "newPassword" : mode)}</Button>
     </form>
+    {!recovery && area !== "registration" && <Button disabled={busy} onClick={() => setReset(!reset)}>{t(reset ? "signIn" : "reset")}</Button>}
   </div>;
 }
 
