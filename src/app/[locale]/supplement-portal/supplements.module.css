@@ -124,3 +124,8 @@
 .practiceLayout fieldset { padding: 0; border: 0; min-inline-size: 0; }
 .practiceLayout legend { font-weight: 750; }
 @media (max-width: 700px) { .practiceLayout { grid-template-columns: minmax(0, 1fr); } }
+
+.criterionList { display: grid; gap: .65rem; list-style: none; padding: 0; margin: .85rem 0 0; }
+.criterionList li { background: var(--surface); border: 1px solid var(--line); border-radius: .65rem; display: grid; gap: .45rem; padding: .75rem; overflow-wrap: anywhere; }
+.criterionHeading { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem .65rem; }
+.criterionHeading .status { white-space: nowrap; font-variant-numeric: tabular-nums; }

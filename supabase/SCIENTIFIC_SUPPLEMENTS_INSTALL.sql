@@ -63,6 +63,8 @@ create table supplements_private.applications (
   doctorate boolean not null,
   diploma text,
   recommendation text,
+  recognition text,
+  title_proof text,
   status text not null default 'draft' check (status in ('draft', 'submitted', 'revision', 'reviewed', 'approved', 'denied')),
   experts uuid[] not null default '{}',
   reviewer uuid references supplements_private.profiles(id),
@@ -85,7 +87,7 @@ create table supplements_private.evidence (
   criterion text not null references supplements_private.criteria(id),
   result_date date not null,
   description text not null,
-  registry_id text not null,
+  registry_id text check (registry_id is null or length(registry_id) between 2 and 300),
   authors integer not null check (authors between 1 and 10000),
   documents text[] not null check (cardinality(documents) between 1 and 5),
   checked boolean not null default false,
@@ -130,14 +132,14 @@ alter table supplements_private.history enable row level security;
 alter table supplements_private.criteria enable row level security;
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('supplement-documents', 'supplement-documents', false, 10485760, array['application/pdf']);
+values ('supplement-documents', 'supplement-documents', false, 10485760, array['application/pdf', 'image/jpeg', 'image/png']);
 
 create function supplements_private.file_access(path text, writing boolean)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from supplements_private.applications a
     join supplements_private.profiles p on p.id = auth.uid() and p.active
-    where path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.pdf$'
+    where path ~ '^[0-9a-f-]{36}/[0-9a-f-]{36}/[0-9a-f-]{36}\.(pdf|jpg|png)$'
       and split_part(path, '/', 1) = a.owner_id::text and split_part(path, '/', 2) = a.id::text
       and (
         (writing and p.id = a.owner_id and a.status in ('draft', 'revision'))
@@ -284,11 +286,11 @@ begin
   select * into a from supplements_private.applications where id = (p->>'id')::uuid for update;
   if a.id is null then raise exception 'access_denied'; end if;
   limit_rate := case a.degree when 'phd' then 30 else 60 end;
-  if op in ('add_evidence', 'remove_evidence', 'attach', 'submit', 'profile_case') then
+  if op in ('add_evidence', 'update_evidence', 'remove_evidence', 'attach', 'submit', 'profile_case') then
     if a.owner_id <> uid or a.status not in ('draft', 'revision') then raise exception 'access_denied'; end if;
     if op = 'add_evidence' then
       select * into rule from supplements_private.criteria where id = p->>'criterion';
-      result_id := lower(btrim(coalesce(p->>'registry_id', '')));
+      result_id := nullif(lower(btrim(p->>'registry_id')), '');
       result_day := (p->>'date')::date;
       counted := coalesce((p->>'authors')::integer, 1);
       if rule.id is null or result_day is null or result_day < a.degree_date
@@ -308,6 +310,21 @@ begin
       values(a.id, rule.id, result_day, note, result_id, counted, files)
       on conflict (application_id, registry_id) do nothing;
       if not found then raise exception 'duplicate_result'; end if;
+    elsif op = 'update_evidence' then
+      select * into line from supplements_private.evidence
+      where id = (p->>'line')::uuid and application_id = a.id;
+      if not found then raise exception 'access_denied'; end if;
+      result_id := nullif(lower(btrim(p->>'registry_id')), '');
+      if length(result_id) not between 2 and 300 then raise exception 'invalid_evidence'; end if;
+      if exists (select 1 from supplements_private.used_results where owner_id = uid and registry_id = result_id)
+        or exists (select 1 from supplements_private.evidence where application_id = a.id and registry_id = result_id and id <> line.id)
+      then raise exception 'duplicate_result'; end if;
+      files := array(select jsonb_array_elements_text(p->'files'));
+      if cardinality(line.documents || files) > 5 or exists (
+        select 1 from unnest(files) f where not supplements_private.owned_file(f, uid, a.id)
+      ) then raise exception 'invalid_file'; end if;
+      update supplements_private.evidence set registry_id = result_id, documents = line.documents || files
+      where id = line.id;
     elsif op = 'remove_evidence' then
       delete from supplements_private.evidence where id = (p->>'line')::uuid and application_id = a.id;
     elsif op = 'profile_case' then
@@ -316,13 +333,21 @@ begin
         or result_day > least(timezone('Asia/Tashkent', now())::date, make_date(a.reporting_year, 12, 31))
         or exists (select 1 from supplements_private.evidence e where e.application_id = a.id and e.result_date < result_day)
       then raise exception 'invalid_evidence'; end if;
-      update supplements_private.applications set degree = p->>'degree', degree_date = result_day, title = p->>'title' where id = a.id;
+      update supplements_private.applications
+      set degree = p->>'degree', degree_date = result_day, title = p->>'title',
+        title_proof = case when a.title = p->>'title' then a.title_proof end,
+        recognition = case when a.degree = p->>'degree' and a.degree_date = result_day then a.recognition end
+      where id = a.id;
     elsif op = 'attach' then
       if not supplements_private.owned_file(p->>'file', uid, a.id) then raise exception 'invalid_file'; end if;
       if p->>'kind' = 'diploma' then
         update supplements_private.applications set diploma = p->>'file' where id = a.id;
       elsif p->>'kind' = 'recommendation' then
         update supplements_private.applications set recommendation = p->>'file' where id = a.id;
+      elsif p->>'kind' = 'recognition' then
+        update supplements_private.applications set recognition = p->>'file' where id = a.id;
+      elsif p->>'kind' = 'title_proof' and a.title <> 'none' then
+        update supplements_private.applications set title_proof = p->>'file' where id = a.id;
       else
         raise exception 'invalid_input';
       end if;
@@ -330,6 +355,8 @@ begin
       if a.diploma is null or a.recommendation is null or not exists (
         select 1 from supplements_private.evidence where application_id = a.id
       ) then raise exception 'missing_documents'; end if;
+      if exists (select 1 from supplements_private.evidence where application_id = a.id and registry_id is null)
+      then raise exception 'missing_registry'; end if;
       update supplements_private.evidence set checked = false, percent = null where application_id = a.id;
       update supplements_private.applications set status = 'submitted', reviewer = null, commission_ref = null,
         recommended_monthly = null, recommended_once = null where id = a.id;

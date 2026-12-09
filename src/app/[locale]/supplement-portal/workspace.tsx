@@ -4,18 +4,20 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { criterionLimit, degreeCap, estimate, supplementCriteria, type Degree, type EvidenceInput } from "@/lib/supplements/calculation";
 import { areaRole, portalAreas, portalPath, type PortalArea } from "@/lib/supplements/portal";
-import { evidenceHints, getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
+import { documentText, getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
+import { criterionReference, detectEvidenceFile, documentAccept, documentKinds } from "@/lib/supplements/documents";
+import { CriterionChecklist } from "./document-checklist";
 import styles from "./supplements.module.css";
 
 type Copy = ReturnType<typeof getSupplementCopy>;
 type Role = "teacher" | "admin" | "expert" | "council" | "accountant";
 type Status = "draft" | "submitted" | "revision" | "reviewed" | "approved" | "denied";
 type Profile = { id: string; name: string; department: string; role: Role; active: boolean; email?: string };
-type Evidence = EvidenceInput & { id: string; result_date: string; registry_id: string; description: string; documents: string[]; checked: boolean; percent: number | null };
+type Evidence = EvidenceInput & { id: string; result_date: string; registry_id: string | null; description: string; documents: string[]; checked: boolean; percent: number | null };
 type Schedule = { month: string; monthly: number; one_time: number; booked_at: string | null };
 type Application = {
   id: string; owner_id: string; name: string; department: string; reporting_year: number; degree: Degree; degree_date: string;
-  title: "none" | "docent" | "professor"; status: Status; diploma: string | null; recommendation: string | null;
+  title: "none" | "docent" | "professor"; status: Status; diploma: string | null; recommendation: string | null; recognition?: string | null; title_proof?: string | null;
   evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[]; schedule: Schedule[];
   commission_ref: string | null; review_note: string | null; recommended_monthly: number | null; recommended_once: number | null;
   council_ref: string | null; order_ref: string | null; decision_note: string | null; approved_monthly: number | null; approved_once: number | null;
@@ -26,8 +28,8 @@ type Run = (command: string, data?: Record<string, unknown>) => Promise<void>;
 type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
 const bucket = "supplement-documents";
-const failures: CopyKey[] = ["access_denied", "invalid_input", "ineligible", "invalid_evidence", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "invalid_period", "monthly_cap", "duplicate_result", "duplicate_year", "evidence_limit", "fileError", "authError"];
-const actions: Record<string, CopyKey> = { create:"create", add_evidence:"add_evidence", remove_evidence:"remove_evidence", attach:"attach", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", profile_case:"profile_case" };
+const failures: CopyKey[] = ["access_denied", "invalid_input", "ineligible", "invalid_evidence", "invalid_file", "missing_documents", "missing_registry", "missing_reference", "invalid_score", "invalid_period", "monthly_cap", "duplicate_result", "duplicate_year", "evidence_limit", "fileError", "authError"];
+const actions: Record<string, CopyKey> = { create:"create", add_evidence:"add_evidence", update_evidence:"update_evidence", remove_evidence:"remove_evidence", attach:"attach", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", profile_case:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
   new Intl.DateTimeFormat(dateLocale[locale], {dateStyle:"medium", timeZone:"Asia/Tashkent"}).format(new Date(value));
@@ -182,21 +184,22 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   const run: Run = (op, data) => work(() => mutate(op, data), "ok");
   const upload: Upload = async (app, files) => {
     if (!files.length || files.length > 5) throw new Error("fileError");
-    for (const file of files) {
-      const header = await file.slice(0, 5).text();
-      if (header !== "%PDF-" || file.size > 10 * 1024 * 1024) throw new Error("fileError");
-    }
+    const validated = await Promise.all(files.map(async file => {
+      const format = await detectEvidenceFile(file);
+      if (!format) throw new Error("fileError");
+      return { file, format };
+    }));
     const paths = [];
-    for (const file of files) {
-      const path = `${app.owner_id}/${app.id}/${crypto.randomUUID()}.pdf`;
-      const { error } = await client.storage.from(bucket).upload(path, file, { contentType:"application/pdf", upsert:false, cacheControl:"0" });
+    for (const { file, format } of validated) {
+      const path = `${app.owner_id}/${app.id}/${crypto.randomUUID()}.${format.extension}`;
+      const { error } = await client.storage.from(bucket).upload(path, file, { contentType:format.mime, upsert:false, cacheControl:"0" });
       if (error) throw new Error("invalid_file");
       paths.push(path);
     }
     return paths;
   };
   const open = (file: string) => work(async () => {
-    const { data, error } = await client.storage.from(bucket).createSignedUrl(file, 30, { download:"evidence.pdf" });
+    const { data, error } = await client.storage.from(bucket).createSignedUrl(file, 30, { download:"evidence." + (file.split(".").at(-1) ?? "pdf") });
     if (error) throw new Error("invalid_file");
     const link = document.createElement("a");
     link.href = data.signedUrl;
@@ -380,14 +383,14 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   transact: (op: string, build: () => Promise<Record<string, unknown>>) => Promise<void>;
 }) {
   const t = getSupplementCopy(locale);
-  const [criterion, setCriterion] = useState("");
+  const docs = documentText[locale];
   const owner = profile.id === app.owner_id;
   const editable = owner && (app.status === "draft" || app.status === "revision");
   const reviewing = !owner && profile.role === "expert" && app.experts.includes(profile.id) && app.status === "submitted";
   const deciding = !owner && profile.role === "council" && app.status === "reviewed";
   const estimated = estimate(app.degree, app.evidence);
-  const currentCriterion = supplementCriteria.find(item => item.id === criterion);
-  const hint = currentCriterion && evidenceHints[currentCriterion.group];
+  const missingRegistry = app.evidence.filter(item => !item.registry_id).length;
+  const complete = Boolean(app.diploma && app.recommendation && app.evidence.length && !missingRegistry);
   const roles = people.filter(person => person.role === "expert" && person.active && person.id !== app.owner_id);
 
   return <article className={styles.item}>
@@ -412,45 +415,70 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
           <DegreeDetails t={t} app={app} /><Button disabled={busy}>{t("save")}</Button>
         </form>
       </details>}
-      <div className={styles.grid}>{(["diploma", "recommendation"] as const).map(kind =>
-        <div className={styles.item} key={kind}>
-          <h3>{t(kind)}</h3>
-          {app[kind] && <Button disabled={busy} onClick={() => void open(app[kind]!)}>{t("open")}</Button>}
-          {editable && <form className={styles.stack} onSubmit={handleForm(data => transact("attach", async () => {
-            const [file] = await upload(app, data.getAll("file").filter((entry): entry is File => entry instanceof File && entry.size > 0));
-            return { id: app.id, kind, file };
-          }))}>
-            <Field label={t("upload")}><input name="file" type="file" accept="application/pdf,.pdf" required /></Field>
-            <Button disabled={busy}>{t("save")}</Button>
-          </form>}
-        </div>
-      )}</div>
-      <section>
+      <section className={styles.stack}>
+        <h3>{docs.base}</h3>
+        <div className={styles.grid}>{documentKinds.filter(kind => kind !== "title_proof" || app.title !== "none").map(kind => {
+          const path = app[kind];
+          const required = kind === "diploma" || kind === "recommendation";
+          return <div className={styles.item} key={kind}>
+            <h3>{docs[kind]}</h3>
+            <p className={styles.help}>{docs[`${kind}Help`]}</p>
+            <p><span className={styles.status}>{path ? docs.attached : required ? docs.missing : docs.optional}</span></p>
+            {path && <Button disabled={busy} onClick={() => void open(path)}>{docs.openFile}</Button>}
+            {editable && <form key={path ?? kind} className={styles.stack} onSubmit={handleForm(data => transact("attach", async () => {
+              const [file] = await upload(app, data.getAll("file").filter((entry): entry is File => entry instanceof File && entry.size > 0));
+              return { id: app.id, kind, file };
+            }))}>
+              <Field label={docs.uploadFile}><input name="file" type="file" accept={documentAccept} required /></Field>
+              <p className={styles.help}>{docs.baseFileHelp}</p>
+              <Button disabled={busy}>{t("save")}</Button>
+            </form>}
+          </div>;
+        })}</div>
+      </section>
+      <section className={styles.stack}>
         <h3>{t("evidence")}</h3>
         {app.evidence.map(item => <EvidenceCard key={item.id} item={item} locale={locale} busy={busy} open={open}
-          remove={editable ? () => void run("remove_evidence", { id:app.id, line:item.id }) : undefined} />)}
-        {editable && <form key={app.evidence.length} className={`${styles.item} ${styles.stack}`} onSubmit={handleForm(data =>
-          transact("add_evidence", async () => ({
-            id: app.id, criterion, date: data.get("date"), registry_id: data.get("registry_id"),
-            note: data.get("note"), authors: Number(data.get("authors") ?? 1),
-            files: await upload(app, data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0)),
-          })))}>
-          <div className={styles.grid}>
-            <CriterionField locale={locale} value={criterion} onChange={setCriterion} />
-            <Field label={t("resultDate")}><input name="date" type="date" min={app.degree_date > `${app.reporting_year}-01-01` ? app.degree_date : `${app.reporting_year}-01-01`}
-              max={`${app.reporting_year}-12-31`} required /></Field>
-            <AuthorsField key={criterion} t={t} criterion={criterion} />
-          </div>
-          {hint && <p className={styles.help}>{hint[locale]}</p>}
-          <Field label={t("registry")}><input name="registry_id" minLength={2} maxLength={300} required /></Field>
-          <Field label={t("descriptionField")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-          <Field label={t("upload")}><input name="files" type="file" accept="application/pdf,.pdf" multiple required /></Field>
-          <p className={styles.help}>{t("pdfHelp")}</p>
-          <Button disabled={busy}>{t("add")}</Button>
-        </form>}
+          remove={editable ? () => void run("remove_evidence", { id:app.id, line:item.id }) : undefined}
+          edit={editable ? data => transact("update_evidence", async () => {
+            const chosen = data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+            if (item.documents.length + chosen.length > 5) throw new Error("fileError");
+            return { id:app.id, line:item.id, registry_id:data.get("registry_id"), files:chosen.length ? await upload(app, chosen) : [] };
+          }) : undefined} />)}
+        {editable && <CriterionChecklist locale={locale} results={app.evidence} renderForm={criterion =>
+          <form key={criterion + app.evidence.length} className={styles.stack} onSubmit={handleForm(data =>
+            transact("add_evidence", async () => ({
+              id: app.id, criterion, date: data.get("date"), registry_id: data.get("registry_id"),
+              note: data.get("note"), authors: Number(data.get("authors") ?? 1),
+              files: await upload(app, data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0)),
+            })))}>
+            <div className={styles.grid}>
+              <Field label={t("resultDate")}><input name="date" type="date" min={app.degree_date > `${app.reporting_year}-01-01` ? app.degree_date : `${app.reporting_year}-01-01`}
+                max={`${app.reporting_year}-12-31`} required /></Field>
+              <AuthorsField key={criterion} t={t} criterion={criterion} />
+            </div>
+            <Field label={t("registry")}><input name="registry_id" minLength={2} maxLength={300} /></Field>
+            <p className={styles.help}>{docs.registryHelp}</p>
+            <Field label={t("descriptionField")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+            <Field label={docs.uploadFile}><input name="files" type="file" accept={documentAccept} multiple required /></Field>
+            <p className={styles.help}>{docs.fileHelp}</p>
+            <Button primary disabled={busy}>{t("save")}</Button>
+          </form>
+        } />}
       </section>
-      {editable && <Button primary disabled={busy || !app.diploma || !app.recommendation || !app.evidence.length}
-        onClick={() => void run("submit", { id:app.id })}>{t("submit")}</Button>}
+      {editable && <section className={styles.item}>
+        <h3>{docs.checkBefore}</h3>
+        <p className={styles.help}>{docs.submitHelp}</p>
+        <ul className={styles.stack}>
+          <li>{docs.diploma} · {app.diploma ? docs.attached : docs.missing}</li>
+          <li>{docs.recommendation} · {app.recommendation ? docs.attached : docs.missing}</li>
+          <li>{t("evidence")} · {app.evidence.length}</li>
+          {missingRegistry > 0 && <li>{t("missing_registry")} ({missingRegistry})</li>}
+        </ul>
+        <div className={styles.stack}>
+          <Button primary disabled={busy || !complete} onClick={() => void run("submit", { id:app.id })}>{t("submit")}</Button>
+        </div>
+      </section>}
       {!owner && profile.role === "admin" && (app.status === "submitted" || app.status === "revision") &&
         <form className={styles.stack} onSubmit={handleForm(data => run("assign", { id:app.id, experts:data.getAll("expert") }))}>
           <h3>{t("assign")}</h3>
@@ -471,20 +499,29 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   </article>;
 }
 
-function EvidenceCard({ item, locale, busy, open, remove }: {
-  item: Evidence; locale: SupplementLocale; busy: boolean; open:(path: string) => Promise<void>; remove?: () => void;
+function EvidenceCard({ item, locale, busy, open, remove, edit }: {
+  item: Evidence; locale: SupplementLocale; busy: boolean; open:(path: string) => Promise<void>; remove?: () => void; edit?: Submit;
 }) {
   const t = getSupplementCopy(locale);
   const rule = supplementCriteria.find(criterion => criterion.id === item.criterion);
+  const docs = documentText[locale];
   return <div className={styles.item}>
     <strong>{item.description}</strong>
-    <p className={styles.help}>{rule?.label[locale]} · {formatDate(item.result_date, locale)} · {item.registry_id}</p>
+    <p className={styles.help}>{rule && `${criterionReference(rule.id, rule.group)} · ${rule.label[locale]}`} · {formatDate(item.result_date, locale)} · {item.registry_id || docs.registryPending}</p>
     <p className={styles.help}>{t("perResult")} · {formatPercent(criterionLimit(item.criterion, item.authors), locale)}
       {item.percent !== null && <> · {t("percent")} · {formatPercent(item.percent, locale)}</>}</p>
     <p className={styles.row}>{item.documents.map((path, index) =>
-      <Button key={path} disabled={busy} onClick={() => void open(path)}>{t("open")} {index + 1}</Button>)}
+      <Button key={path} disabled={busy} onClick={() => void open(path)}>{docs.openFile} {index + 1}</Button>)}
       {remove && <Button disabled={busy} onClick={remove}>{t("remove")}</Button>}
     </p>
+    {edit && <details className={styles.stack}>
+      <summary>{docs.editResult}</summary>
+      <form key={item.documents.length + ":" + item.registry_id} className={styles.stack} onSubmit={handleForm(edit)}>
+        <Field label={t("registry")}><input name="registry_id" minLength={2} maxLength={300} defaultValue={item.registry_id ?? ""} /></Field>
+        {item.documents.length < 5 && <Field label={docs.uploadFile}><input name="files" type="file" accept={documentAccept} multiple /></Field>}
+        <Button disabled={busy}>{t("save")}</Button>
+      </form>
+    </details>}
   </div>;
 }
 

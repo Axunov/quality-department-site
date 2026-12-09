@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSupplementCopy, portalText, type SupplementLocale } from "@/lib/supplements/copy";
+import { documentText, getSupplementCopy, portalText, type SupplementLocale } from "@/lib/supplements/copy";
 import { portalAreas, portalPath, supplementLocale, type PortalArea } from "@/lib/supplements/portal";
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
@@ -48,7 +48,10 @@ export default async function CabinetPage(props: Props) {
       <CabinetExample locale={locale} area={area} />
     </>}
     {area === "registration" && <p className={styles.help}>{t.existing} <a className={styles.textLink} href={portalPath(locale, "teacher")}>{copy("signIn")}</a></p>}
-    {area === "teacher" && <a className={styles.textLink} href={portalPath(locale, "registration")}>{t.registration}</a>}
+    {area === "teacher" && <div className={styles.row}>
+      <a className={styles.textLink} href={portalPath(locale, "registration")}>{t.registration}</a>
+      <a className={styles.textLink} href={portalPath(locale, "documents")}>{documentText[locale].browse}</a>
+    </div>}
   </main>;
 }
 
