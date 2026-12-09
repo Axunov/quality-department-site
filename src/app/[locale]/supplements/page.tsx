@@ -21,7 +21,7 @@ export default async function SupplementsPage({ params }: Props) {
   const mainUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const currentSiteDatabase = url?.hostname === "cnattbgholeiihfhbfzd.supabase.co"
     || (mainUrl && URL.canParse(mainUrl) && url?.origin === new URL(mainUrl).origin);
-  const enabled = process.env.SUPPLEMENTS_ENABLED === "true" && url?.protocol === "https"
+  const enabled = process.env.SUPPLEMENTS_ENABLED === "true" && url?.protocol === "https:"
     && !url.username && !url.password && !currentSiteDatabase && key?.startsWith("sb_publishable_");
 
   return (
