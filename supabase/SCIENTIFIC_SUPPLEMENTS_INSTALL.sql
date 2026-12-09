@@ -143,7 +143,11 @@ returns boolean language sql stable security definer set search_path = '' as $$
         (writing and p.id = a.owner_id and a.status in ('draft', 'revision'))
         or (not writing and (
           p.id = a.owner_id
-          or (auth.jwt()->>'aal' = 'aal2' and a.status <> 'draft' and (p.role in ('admin', 'council') or (p.role = 'expert' and p.id = any(a.experts))))
+          or (auth.jwt()->>'aal' = 'aal2' and a.status <> 'draft' and (
+            p.role = 'admin'
+            or (p.role = 'council' and a.status in ('reviewed', 'approved', 'denied'))
+            or (p.role = 'expert' and p.id = any(a.experts))
+          ))
         ))
       )
   );
@@ -192,6 +196,7 @@ declare
   period integer;
   result_day date;
   counted integer;
+  cabinet_scope text;
 begin
   if uid is null or coalesce(auth.jwt()->>'is_anonymous', 'false') = 'true' then
     raise exception 'access_denied';
@@ -207,12 +212,13 @@ begin
   end if;
 
   if op = 'state' then
+    cabinet_scope := coalesce(p->>'scope', actor.role);
     return jsonb_build_object(
       'profile', case when actor.id is not null then to_jsonb(actor) end,
-      'needs_mfa', coalesce(actor.active and actor.role <> 'teacher' and not staff_session, false),
+      'needs_mfa', coalesce(actor.active and cabinet_scope = actor.role and cabinet_scope <> 'teacher' and not staff_session, false),
       'people', coalesce((select jsonb_agg(to_jsonb(u) || jsonb_build_object('email', account.email) order by u.name, u.id)
         from supplements_private.profiles u join auth.users account on account.id = u.id
-        where actor.active and staff_session and actor.role = 'admin'), '[]'::jsonb),
+        where actor.active and staff_session and cabinet_scope = 'admin' and actor.role = cabinet_scope), '[]'::jsonb),
       'applications', coalesce((
         select jsonb_agg(to_jsonb(aq) order by aq.created_at desc) from (
           select d.*, u.name, u.department,
@@ -224,9 +230,14 @@ begin
               'one_time', m.one_time, 'booked_at', m.booked_at) order by m.month)
               from supplements_private.payments m where m.application_id = d.id), '[]'::jsonb) as schedule
           from supplements_private.applications d join supplements_private.profiles u on u.id = d.owner_id
-          where actor.active and (d.owner_id = uid
-            or (staff_session and d.status <> 'draft' and (actor.role in ('admin','council')
-              or (actor.role = 'expert' and uid = any(d.experts)))))
+          where actor.active and (
+            (cabinet_scope = 'teacher' and d.owner_id = uid)
+            or (staff_session and actor.role = cabinet_scope and d.owner_id <> uid and d.status <> 'draft' and (
+              cabinet_scope = 'admin'
+              or (cabinet_scope = 'council' and d.status in ('reviewed', 'approved', 'denied'))
+              or (cabinet_scope = 'expert' and uid = any(d.experts))
+            ))
+          )
         ) aq), '[]'::jsonb),
       'payments', coalesce((
         select jsonb_agg(to_jsonb(mq) order by mq.month desc, mq.name, mq.application_id) from (
@@ -234,7 +245,7 @@ begin
           from supplements_private.payments m
           join supplements_private.profiles u on u.id = m.owner_id
           join supplements_private.applications d on d.id = m.application_id
-          where actor.active and staff_session and actor.role = 'accountant'
+          where actor.active and staff_session and cabinet_scope = 'accountant' and actor.role = cabinet_scope and m.owner_id <> uid
         ) mq), '[]'::jsonb)
     );
   end if;
