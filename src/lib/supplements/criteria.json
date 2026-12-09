@@ -1,0 +1,408 @@
+[
+  {
+    "id": "9-a-local",
+    "kind": "monthly",
+    "group": "9-a",
+    "limit": 5,
+    "groupLimit": 15,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Учебно-методический модуль на узбекском, русском или по языковой специальности",
+      "uz": "Oʻzbek, rus tilida yoki til mutaxassisligi boʻyicha oʻquv-uslubiy modul",
+      "en": "Teaching module in Uzbek, Russian or a language discipline"
+    }
+  },
+  {
+    "id": "9-a-foreign",
+    "kind": "monthly",
+    "group": "9-a",
+    "limit": 10,
+    "groupLimit": 15,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Учебно-методический модуль на иностранном языке вне языковой специальности",
+      "uz": "Til mutaxassisligidan tashqari chet tilidagi oʻquv-uslubiy modul",
+      "en": "Foreign-language teaching module outside language disciplines"
+    }
+  },
+  {
+    "id": "9-b-local",
+    "kind": "monthly",
+    "group": "9-b",
+    "limit": 10,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Внедрённый совместный учебный продукт на узбекском, русском или по языковой специальности",
+      "uz": "Joriy etilgan qoʻshma oʻquv mahsuloti: oʻzbek, rus tilida yoki til mutaxassisligi boʻyicha",
+      "en": "Jointly developed and implemented teaching product in Uzbek, Russian or a language discipline"
+    }
+  },
+  {
+    "id": "9-b-foreign",
+    "kind": "monthly",
+    "group": "9-b",
+    "limit": 20,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Внедрённый совместный учебный продукт на иностранном языке вне языковой специальности",
+      "uz": "Til mutaxassisligidan tashqari chet tilida joriy etilgan qoʻshma oʻquv mahsuloti",
+      "en": "Jointly developed and implemented foreign-language teaching product outside language disciplines"
+    }
+  },
+  {
+    "id": "9-v1",
+    "kind": "monthly",
+    "group": "9-v1",
+    "limit": 5,
+    "groupLimit": 15,
+    "shared": false,
+    "fixed": true,
+    "label": {
+      "ru": "Участие в комиссии по квалификационным и вступительным экзаменам или мониторингу соискателей",
+      "uz": "Malaka va kirish imtihonlari yoki izlanuvchilar monitoringi komissiyasida ishtirok",
+      "en": "Participation in qualifying or entrance examinations or researcher monitoring committee"
+    }
+  },
+  {
+    "id": "9-g",
+    "kind": "monthly",
+    "group": "9-g",
+    "limit": 15,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Лекция в вузе из топ-1000 общего или топ-100 предметного рейтинга",
+      "uz": "Umumiy top-1000 yoki fan boʻyicha top-100 oliygohida maʼruza",
+      "en": "Lecture for a top-1000 overall or top-100 subject-ranked institution"
+    }
+  },
+  {
+    "id": "9-g1",
+    "kind": "monthly",
+    "group": "9-g1",
+    "limit": 15,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Участие в научно-техническом совете по проектам государственных научных программ",
+      "uz": "Davlat ilmiy dasturlari loyihalari boʻyicha ilmiy-texnik kengashdagi ishtirok",
+      "en": "Participation in a scientific and technical council reviewing state research proposals"
+    }
+  },
+  {
+    "id": "9-e",
+    "kind": "monthly",
+    "group": "9-e",
+    "limit": 30,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Участие в зарубежном совете по присуждению научных степеней",
+      "uz": "Ilmiy daraja beruvchi xorijiy kengashdagi ishtirok",
+      "en": "Participation in a foreign degree-awarding council"
+    }
+  },
+  {
+    "id": "9-z1",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Статья в журнале Q1",
+      "uz": "Q1 jurnalidagi maqola",
+      "en": "Article in a Q1 journal"
+    }
+  },
+  {
+    "id": "9-z2",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 20,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Статья в журнале Q2",
+      "uz": "Q2 jurnalidagi maqola",
+      "en": "Article in a Q2 journal"
+    }
+  },
+  {
+    "id": "9-z3",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 15,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Статья в журнале Q3",
+      "uz": "Q3 jurnalidagi maqola",
+      "en": "Article in a Q3 journal"
+    }
+  },
+  {
+    "id": "9-z4",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 5,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Статья Q4 или в другом общепризнанном индексируемом журнале",
+      "uz": "Q4 yoki boshqa umumeʼtirof etilgan indekslanuvchi jurnaldagi maqola",
+      "en": "Article in a Q4 or other generally recognized indexed journal"
+    }
+  },
+  {
+    "id": "9-z5",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 5,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Доклад в материалах конференции Scopus или Web of Science",
+      "uz": "Scopus yoki Web of Science konferensiya materiallaridagi maʼruza",
+      "en": "Paper in Scopus or Web of Science conference proceedings"
+    }
+  },
+  {
+    "id": "9-z6",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 5,
+    "groupLimit": null,
+    "shared": true,
+    "fixed": false,
+    "label": {
+      "ru": "Статья в местном научном журнале",
+      "uz": "Mahalliy ilmiy jurnaldagi maqola",
+      "en": "Article in a domestic scientific journal"
+    }
+  },
+  {
+    "id": "9-z7",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 10,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Единоличная монография или рукопись, изданная в республике",
+      "uz": "Respublikada nashr etilgan yakka mualliflikdagi monografiya yoki qoʻlyozma",
+      "en": "Sole-authored monograph or manuscript published in Uzbekistan"
+    }
+  },
+  {
+    "id": "9-z8",
+    "kind": "monthly",
+    "group": "9-z",
+    "limit": 10,
+    "groupLimit": null,
+    "shared": true,
+    "fixed": false,
+    "label": {
+      "ru": "Издание, вводящее редкую рукопись в научный оборот",
+      "uz": "Noyob qoʻlyozmani ilmiy muomalaga kiritgan nashr",
+      "en": "Publication introducing a rare manuscript into scholarly use"
+    }
+  },
+  {
+    "id": "9-i",
+    "kind": "monthly",
+    "group": "9-i",
+    "limit": 15,
+    "groupLimit": 15,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Интеллектуальный результат, зарегистрированный учебник, пособие или внедрение исследования",
+      "uz": "Intellektual natija, roʻyxatga olingan darslik, qoʻllanma yoki tadqiqotning joriy etilishi",
+      "en": "Intellectual output, registered textbook or teaching aid, or implementation of research"
+    }
+  },
+  {
+    "id": "9-k-invention",
+    "kind": "monthly",
+    "group": "9-k",
+    "limit": 20,
+    "groupLimit": 30,
+    "shared": true,
+    "fixed": false,
+    "label": {
+      "ru": "Патент на изобретение",
+      "uz": "Ixtiro patenti",
+      "en": "Invention patent"
+    }
+  },
+  {
+    "id": "9-k-model",
+    "kind": "monthly",
+    "group": "9-k",
+    "limit": 15,
+    "groupLimit": 30,
+    "shared": true,
+    "fixed": false,
+    "label": {
+      "ru": "Патент на полезную модель",
+      "uz": "Foydali model patenti",
+      "en": "Utility model patent"
+    }
+  },
+  {
+    "id": "9-l-local",
+    "kind": "monthly",
+    "group": "9-l",
+    "limit": 15,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Редколлегия местного научного или научно-популярного журнала",
+      "uz": "Mahalliy ilmiy yoki ilmiy-ommabop jurnal tahrir hayʼati",
+      "en": "Editorial board of a domestic scientific or popular science journal"
+    }
+  },
+  {
+    "id": "9-l-foreign",
+    "kind": "monthly",
+    "group": "9-l",
+    "limit": 30,
+    "groupLimit": 30,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Редколлегия зарубежного научного или научно-популярного журнала",
+      "uz": "Xorijiy ilmiy yoki ilmiy-ommabop jurnal tahrir hayʼati",
+      "en": "Editorial board of a foreign scientific or popular science journal"
+    }
+  },
+  {
+    "id": "10-summary",
+    "kind": "one_time",
+    "group": "10",
+    "limit": 60,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Совокупность результатов за период",
+      "uz": "Davr mobaynidagi natijalar yigʻindisi",
+      "en": "Combined results over a period"
+    }
+  },
+  {
+    "id": "10-b-phd",
+    "kind": "one_time",
+    "group": "10-b",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Руководство своевременной или досрочной защитой PhD",
+      "uz": "PhD dissertatsiyasining oʻz vaqtida yoki muddatidan oldin himoyasiga rahbarlik",
+      "en": "Supervision of an on-time or early PhD defense"
+    }
+  },
+  {
+    "id": "10-b-dsc",
+    "kind": "one_time",
+    "group": "10-b",
+    "limit": 60,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Консультирование своевременной или досрочной защиты DSc",
+      "uz": "DSc dissertatsiyasining oʻz vaqtida yoki muddatidan oldin himoyasi boʻyicha maslahat",
+      "en": "Advising an on-time or early DSc defense"
+    }
+  },
+  {
+    "id": "10-v",
+    "kind": "one_time",
+    "group": "10-v",
+    "limit": 60,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Организация авторитетной международной конференции принимающей стороной",
+      "uz": "Mezbon sifatida nufuzli xalqaro konferensiya tashkil etish",
+      "en": "Hosting a prominent international conference"
+    }
+  },
+  {
+    "id": "10-g",
+    "kind": "one_time",
+    "group": "10-g",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Доклад по приглашению на международном мероприятии за рубежом",
+      "uz": "Xorijdagi xalqaro tadbirda taklif asosida maʼruza",
+      "en": "Invited talk at an international event abroad"
+    }
+  },
+  {
+    "id": "10-d",
+    "kind": "one_time",
+    "group": "10-d",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Официальное участие в зарубежной международной выставке",
+      "uz": "Xorijdagi xalqaro koʻrgazmada rasmiy ishtirok",
+      "en": "Official participation in an international exhibition abroad"
+    }
+  },
+  {
+    "id": "10-e",
+    "kind": "one_time",
+    "group": "10-e",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Публикация в специализированной международной базе",
+      "uz": "Ixtisoslashgan xalqaro bazaga kiritilgan nashr",
+      "en": "Publication in a specialized international database"
+    }
+  },
+  {
+    "id": "10-j",
+    "kind": "one_time",
+    "group": "10-j",
+    "limit": 30,
+    "groupLimit": null,
+    "shared": false,
+    "fixed": false,
+    "label": {
+      "ru": "Научно-практическое предложение по запросу государственного органа",
+      "uz": "Davlat organi murojaati boʻyicha ilmiy-amaliy taklif",
+      "en": "Scientific and applied proposal requested by a government authority"
+    }
+  }
+]
