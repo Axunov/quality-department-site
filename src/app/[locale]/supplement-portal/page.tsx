@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Layers3 } from "lucide-react";
-import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
+import { documentText, getSupplementCopy, portalText } from "@/lib/supplements/copy";
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { portalPath, supplementLocale } from "@/lib/supplements/portal";
 import { Calculator } from "./workspace";
@@ -38,6 +38,7 @@ export default async function PortalHome({ params }: Props) {
           <a href={portalPath(locale, "registration")}>{t.registration}</a>
           <a href={portalPath(locale, "teacher")}>{copy("signIn")}</a>
           {live && practiceLink}
+          <a href={portalPath(locale, "documents")}>{documentText[locale].browse}</a>
         </div>
       </div>
       <aside className={styles.heroRates} aria-label={copy("degree")}>
