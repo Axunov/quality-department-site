@@ -2,10 +2,15 @@ import { ArrowUpRight, GraduationCap, Landmark, ShieldCheck, Users } from "lucid
 import { Link } from "@/i18n/routing";
 import { portalLocale, portalRoles, portalUI } from "@/data/portal";
 
+import { enabled as allowanceEnabled } from "@/lib/allowance/server";
+import { language, translator } from "@/lib/allowance/text";
+
 const icons = { student: GraduationCap, teacher: Users, accreditation: Landmark, admin: ShieldCheck };
 
 export default async function PortalPage({ params }: { params: Promise<{ locale: string }> }) {
-  const t = portalUI[portalLocale((await params).locale)];
+  const { locale } = await params;
+  const t = portalUI[portalLocale(locale)];
+  const a = translator(language(locale));
   return (
     <main className="container-main pb-16 pt-10 sm:pt-14">
       <header className="campus-banner">
@@ -24,6 +29,12 @@ export default async function PortalPage({ params }: { params: Promise<{ locale:
             <span className="flex items-center gap-2 font-semibold text-blue-700">{t.enter}<ArrowUpRight size={17} aria-hidden="true" /></span>
           </Link>;
         })}
+        {allowanceEnabled() && <Link className="campus-card" href="/allowances">
+          <GraduationCap aria-hidden="true" className="text-blue-600" size={26} />
+          <h2 className="mt-5 text-xl font-bold">{a("title")}</h2>
+          <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-600">{a("intro")}</p>
+          <span className="flex items-center gap-2 font-semibold text-blue-700">{t.enter}<ArrowUpRight size={17} aria-hidden="true" /></span>
+        </Link>}
       </div>
       <section className="mt-8" aria-labelledby="portal-public">
         <h2 id="portal-public" className="text-lg font-bold">{t.publicTitle}</h2>
