@@ -115,3 +115,12 @@
 .exampleGrid dd { margin: .25rem 0 0; font-weight: 750; }
 @media (max-width: 940px) { .roleGrid { grid-template-columns: repeat(2,minmax(0,1fr)); } }
 @media (max-width: 475px) { .roleGrid { grid-template-columns: minmax(0,1fr); } }
+
+.practiceLayout { display: grid; grid-template-columns: minmax(12rem, .8fr) minmax(0, 2fr); gap: .85rem; align-items: start; }
+.practiceSteps { display: grid; gap: .4rem; margin: .85rem 0 0; padding: 0; list-style: none; }
+.practiceSteps li { display: flex; align-items: center; gap: .65rem; padding: .55rem .65rem; border-radius: .55rem; color: var(--muted); }
+.practiceSteps li[aria-current] { background: var(--accent); color: var(--action); font-weight: 800; }
+.practiceSteps li span { display: grid; place-items: center; background: var(--surface); width: 1.55rem; height: 1.55rem; flex: none; border-radius: 50%; font-size: .82rem; }
+.practiceLayout fieldset { padding: 0; border: 0; min-inline-size: 0; }
+.practiceLayout legend { font-weight: 750; }
+@media (max-width: 700px) { .practiceLayout { grid-template-columns: minmax(0, 1fr); } }

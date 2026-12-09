@@ -5,6 +5,7 @@ import { portalAreas, portalPath, supplementLocale, type PortalArea } from "@/li
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
 import { CabinetIcon, Languages } from "../portal-parts";
+import { practiceText } from "../demo/copy";
 import styles from "../supplements.module.css";
 
 type Props = { params: Promise<{ locale: string; area: string }> };
@@ -43,6 +44,7 @@ export default async function CabinetPage(props: Props) {
     </section>
     {backend ? <Workspace {...backend} locale={locale} area={area} /> : <>
       <p className={styles.notice} role="status">{t.unavailable}</p>
+      <a className={`${styles.button} ${styles.primary}`} href={portalPath(locale, "demo")}>{practiceText[locale].start}</a>
       <CabinetExample locale={locale} area={area} />
     </>}
     {area === "registration" && <p className={styles.help}>{t.existing} <a className={styles.textLink} href={portalPath(locale, "teacher")}>{copy("signIn")}</a></p>}
