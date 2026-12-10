@@ -240,7 +240,7 @@ function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, on
       } else if (mode === "signUp") await authResult(client.auth.signUp({ email, password, options:{ emailRedirectTo:redirectTo } }));
       else if (mode === "reset") await authResult(client.auth.resetPasswordForEmail(email, { redirectTo }));
       else await authResult(client.auth.signInWithPassword({ email, password }));
-    }, recovery ? "ok" : mode === "signIn" ? undefined : "checkEmail"))}>
+    }, recovery ? "ok" : ({ signIn: undefined, signUp: "signupNext", reset: "checkEmail" } as const)[mode]))}>
       <div className={styles.grid}>
         {!recovery && <Field label={t("email")}><input name="email" type="email" autoComplete="email" maxLength={254} required /></Field>}
         {(recovery || mode !== "reset") && <Field label={t("password")}>
@@ -250,6 +250,7 @@ function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, on
       </div>
       <Button primary disabled={busy}>{t(recovery ? "newPassword" : mode)}</Button>
     </form>
+    {!recovery && area === "registration" && <a className={styles.textLink} href={portalPath(locale, "teacher")}>{t("signIn")}</a>}
     {!recovery && area !== "registration" && <Button disabled={busy} onClick={() => setReset(!reset)}>{t(reset ? "signIn" : "reset")}</Button>}
   </div>;
 }
