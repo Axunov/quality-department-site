@@ -24,9 +24,9 @@ const nextConfig: NextConfig = {
     return Object.entries(assetReplacements).map(([source,destination])=>({source,destination,permanent:true}));
   },
   async headers() {
-    const supplementsUrl = process.env.SUPPLEMENTS_SUPABASE_URL;
+    const supplementsUrl = process.env.FACULTY_EVALUATION_SUPABASE_URL;
     const parsed = supplementsUrl && URL.canParse(supplementsUrl) ? new URL(supplementsUrl) : null;
-    const supplementsOrigin = process.env.SUPPLEMENTS_ENABLED === "true" && parsed?.protocol === "https:" ? ` ${parsed.origin}` : "";
+    const supplementsOrigin = process.env.FACULTY_EVALUATION_ENABLED !== "0" && parsed?.protocol === "https:" ? ` ${parsed.origin}` : "";
     const contentSecurityPolicy = [
       "default-src 'self'",
       "base-uri 'self'",

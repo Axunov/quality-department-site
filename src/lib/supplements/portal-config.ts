@@ -13,9 +13,14 @@ export function supplementPortalTarget(locale: SupplementLocale) {
 }
 
 export function supplementBackend() {
-  const url = httpsOrigin(process.env.SUPPLEMENTS_SUPABASE_URL);
-  const key = process.env.SUPPLEMENTS_SUPABASE_PUBLISHABLE_KEY;
-  if (process.env.SUPPLEMENTS_ENABLED !== "true" || !url || !key?.startsWith("sb_publishable_")) return;
-  if (url === "https://cnattbgholeiihfhbfzd.supabase.co" || url === httpsOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL)) return;
-  return { url, publishableKey: key };
+  const siteUrl = httpsOrigin(process.env.NEXT_PUBLIC_SUPABASE_URL);
+  const url = httpsOrigin(process.env.FACULTY_EVALUATION_SUPABASE_URL) ?? siteUrl;
+  const key = process.env.FACULTY_EVALUATION_SUPABASE_PUBLISHABLE_KEY ??
+    (url === siteUrl ? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY : undefined);
+  if (!url || !key || process.env.FACULTY_EVALUATION_ENABLED === "0") return;
+  if (key.startsWith("sb_publishable_")) return { url, publishableKey:key };
+  try {
+    if (JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role === "anon")
+      return { url, publishableKey:key };
+  } catch { /* A missing or malformed publishable key leaves the cabinet closed. */ }
 }

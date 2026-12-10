@@ -1,0 +1,332 @@
+[
+  {
+    "id": "1.1",
+    "section": "teaching",
+    "max": 5,
+    "title": {
+      "ru": "Открытые занятия",
+      "uz": "Ochiq mashgʻulotlar",
+      "en": "Open lessons"
+    },
+    "detail": {
+      "ru": "Уровень владения теоретическими знаниями, практическими навыками и современными тенденциями преподаваемой дисциплины (по результатам открытых занятий).\nОценивается на основании проведения педагогическим работником не менее двух открытых (показательных) занятий.",
+      "uz": "Nazariy bilimlarni, amaliy ko‘nikmalarni hamda o‘qitiladigan fanning zamonaviy tendensiyalarini egallaganlik darajasi (ochiq mashg‘ulotlar natijalari bo‘yicha).\nPedagog xodim tomonidan kamida ikkita ochiq (namunaviy) mashg‘ulot o‘tkazilganligi asosida baholanadi.",
+      "en": "Subject knowledge, practical skills and current trends in the discipline. The assessment is based on at least two open lessons."
+    }
+  },
+  {
+    "id": "1.2",
+    "section": "teaching",
+    "max": 7,
+    "title": {
+      "ru": "Качество преподавания",
+      "uz": "Oʻqitish sifati",
+      "en": "Teaching quality"
+    },
+    "detail": {
+      "ru": "Уровень качества преподавания (по результатам опроса студентов) *.\nПо окончании каждого семестра проводится опрос студентов (0–3 балла), \nа показатели успеваемости студентов оцениваются по шкале 0–4 баллов.",
+      "uz": "O‘qitish sifati darajasi (talabalar o‘rtasida o‘tkazilgan so‘rov natijalari bo‘yicha) *.\nHar bir semestr yakunida talabalar o‘rtasida so‘rov o‘tkaziladi (0–3 ball),\ntalabalarning o‘zlashtirish ko‘rsatkichlari esa 0–4 ballik shkala bo‘yicha baholanadi.",
+      "en": "Teaching quality. Assess the results of student surveys at the end of each semester (0–3 points) and student achievement (0–4 points). Refer to the first grade register when surveys were not conducted."
+    }
+  },
+  {
+    "id": "1.3",
+    "section": "teaching",
+    "max": 5,
+    "title": {
+      "ru": "Олимпиады, конкурсы и гранты студентов",
+      "uz": "Olimpiada, tanlov va talabalar grantlari",
+      "en": "Student olympiads, competitions and grants"
+    },
+    "detail": {
+      "ru": "Участие студентов по направлению (дисциплине) преподавателя в олимпиадах, различных конкурсах и научных грантах.\nПредставляются подтверждающие документы (сертификат, диплом, выписка из решения учёного совета, опубликованные тезисы и др.)",
+      "uz": "O‘qituvchining yo‘nalishi (fani) bo‘yicha talabalarning olimpiadalar, turli tanlovlar va ilmiy grantlarda ishtirok etishi.\nTasdiqlovchi hujjatlar (sertifikat, diplom, ilmiy kengash qaroridan ko‘chirma, chop etilgan tezislar va boshqalar) taqdim etiladi.",
+      "en": "Students’ participation in subject olympiads, competitions and research grants. Provide certificates, diplomas, council decisions, published abstracts or equivalent evidence."
+    }
+  },
+  {
+    "id": "2.1",
+    "section": "teaching",
+    "max": 10,
+    "title": {
+      "ru": "Учебники и пособия",
+      "uz": "Darslik va oʻquv qoʻllanmalar",
+      "en": "Textbooks and teaching aids"
+    },
+    "detail": {
+      "ru": "Количество учебников и учебных пособий, изданных преподавателем высшего образовательного учреждения в течение года \n(с учётом авторского вклада).\nОценивается на основании учебников и учебных пособий, изданных педагогическим работником в течение учебного года.",
+      "uz": "Oliy ta’lim muassasasi o‘qituvchisi tomonidan yil davomida nashr etilgan darsliklar va o‘quv qo‘llanmalar soni\n(mualliflik ulushi hisobga olingan holda).\nPedagog xodim tomonidan o‘quv yili davomida nashr etilgan darsliklar va o‘quv qo‘llanmalar asosida baholanadi.",
+      "en": "Textbooks and teaching aids published during the academic year, accounting for the lecturer’s share of authorship."
+    }
+  },
+  {
+    "id": "2.2",
+    "section": "teaching",
+    "max": 5,
+    "title": {
+      "ru": "ИКТ в преподавании",
+      "uz": "Oʻqitishda AKT",
+      "en": "ICT in teaching"
+    },
+    "detail": {
+      "ru": "Уровень использования компьютерных и информационных технологий в преподавании, разработка учебного курса и учебно-презентационных материалов. Определяется путём оценки уровня знаний и навыков профессорско-преподавательского состава в области ИКТ.",
+      "uz": "O‘qitishda kompyuter va axborot texnologiyalaridan foydalanish, o‘quv kursi hamda o‘quv-taqdimot materiallarini ishlab chiqish darajasi. \nProfessor-o‘qituvchilar tarkibining AKT sohasidagi bilim va ko‘nikmalari darajasini baholash orqali aniqlanadi.",
+      "en": "Use of ICT in teaching and development of courses and presentation materials. Assess staff knowledge and skills in ICT."
+    }
+  },
+  {
+    "id": "2.3",
+    "section": "teaching",
+    "max": 5,
+    "title": {
+      "ru": "Методы обучения и оценивания",
+      "uz": "Taʼlim va baholash usullari",
+      "en": "Teaching and assessment methods"
+    },
+    "detail": {
+      "ru": "Уровень применения в учебном процессе современных образовательных технологий и передовых методов оценивания знаний студентов.\nОцениваются качество и актуальность учебных презентаций, видеоматериалов, мультимедийных материалов, тестов и иных аналогичных материалов, подготовленных профессорско-преподавательским составом, а также регулярность размещения в информационной системе HEMIS ресурсов по дисциплинам, преподаваемым в течение учебного года. Материалы изучаются комиссией.",
+      "uz": "O‘quv jarayonida zamonaviy ta’lim texnologiyalari va talabalar bilimini baholashning ilg‘or usullarini qo‘llash darajasi.\nProfessor-o‘qituvchilar tarkibi tomonidan tayyorlangan o‘quv taqdimotlari, videomateriallar, multimedia materiallari, testlar va boshqa shu kabi materiallarning sifati va dolzarbligi, shuningdek o‘quv yili davomida o‘qitiladigan fanlar bo‘yicha resurslarni HEMIS axborot tizimiga muntazam joylashtirib borish baholanadi. Materiallar komissiya tomonidan o‘rganiladi.",
+      "en": "Use of modern teaching and assessment methods. The commission reviews teaching presentations, videos, multimedia, tests and regular uploads of subject materials to HEMIS."
+    }
+  },
+  {
+    "id": "3",
+    "section": "student",
+    "max": 6,
+    "title": {
+      "ru": "Воспитательная работа со студентами",
+      "uz": "Talabalar bilan tarbiyaviy ishlar",
+      "en": "Educational work with students"
+    },
+    "detail": {
+      "ru": "Участие в мероприятиях по воспитательной работе со студентами: духовно-просветительская работа, спортивные соревнования, научные и творческие кружки, культурные мероприятия и др., в том числе:\n— проведение духовно-просветительских и воспитательных мероприятий в соответствии с индивидуальным планом — 2 балла;\n— знание, разъяснение содержания, сущности и значения нормативно-правовых актов в духовно-просветительской сфере — 1 балл;\n— вклад в соблюдение студентами требований к внешнему виду, культуре поведения, общения и правил этики — 1 балл;\n— руководство кружком, организованным на кафедре, организация посещения студентами исторических городов и мест паломничества — 2 балла.",
+      "uz": "Talabalar bilan tarbiyaviy ishlar bo‘yicha tadbirlarda ishtirok etish: ma’naviy-ma’rifiy ishlar, sport musobaqalari, ilmiy va ijodiy to‘garaklar, madaniy tadbirlar va boshqalar, jumladan:\n— individual rejaga muvofiq ma’naviy-ma’rifiy va tarbiyaviy tadbirlarni o‘tkazish — 2 ball;\n— ma’naviy-ma’rifiy sohadagi normativ-huquqiy hujjatlarning mazmuni, mohiyati va ahamiyatini bilish hamda tushuntirish — 1 ball;\n— talabalarning tashqi ko‘rinish, muomala va muloqot madaniyati hamda odob-axloq qoidalariga rioya etishiga hissa qo‘shish — 1 ball;\n— kafedrada tashkil etilgan to‘garakka rahbarlik qilish, talabalarning tarixiy shaharlar va ziyoratgohlarga tashrifini tashkil etish — 2 ball.",
+      "en": "Work with students through educational and outreach activities, sports, academic and creative clubs, and cultural events. Individual-plan activities (2), outreach-related legal literacy (1), promotion of student conduct and ethics (1), and running a club or organizing visits (2)."
+    }
+  },
+  {
+    "id": "4",
+    "section": "student",
+    "max": 4,
+    "title": {
+      "ru": "Внеучебный досуг",
+      "uz": "Darsdan tashqari boʻsh vaqt",
+      "en": "Extracurricular activities"
+    },
+    "detail": {
+      "ru": "Участие в организации содержательного досуга студентов во внеучебное время. Представляются подтверждающие документы.",
+      "uz": "Talabalarning darsdan tashqari bo‘sh vaqtini mazmunli tashkil etishda ishtirok etish. Tasdiqlovchi hujjatlar taqdim etiladi.",
+      "en": "Organizing meaningful extracurricular activities for students. Provide supporting documents."
+    }
+  },
+  {
+    "id": "5",
+    "section": "student",
+    "max": 5,
+    "title": {
+      "ru": "Общественная работа",
+      "uz": "Jamoatchilik ishlari",
+      "en": "Community work"
+    },
+    "detail": {
+      "ru": "Общественная работа, выполняемая на ведомственном и региональном уровнях, а также деятельность за пределами высшего образования, в том числе:\n— участие профессорско-преподавательского состава кафедры в пропаганде здоровой социальной среды и здорового образа жизни среди населения \n(в махаллях, школах, академических лицеях, колледжах, ведомствах и организациях);\n— участие в неделях здоровья;\n— дежурство по графику в здании Института и студенческом общежитии;\n— ответственность за направления общественной работы на кафедре и в Институте (учебная, научная, магистратура, духовно-просветительская, хозяйственная работа);\n— участие в рабочих группах, созданных приказом Министерства.",
+      "uz": "Idoraviy va hududiy darajalarda bajariladigan jamoatchilik ishlari, shuningdek oliy ta’limdan tashqari faoliyat, jumladan:\n— kafedra professor-o‘qituvchilar tarkibining aholi o‘rtasida sog‘lom ijtimoiy muhit va sog‘lom turmush tarzini targ‘ib qilishdagi ishtiroki\n(mahallalar, maktablar, akademik litseylar, kollejlar, idoralar va tashkilotlarda);\n— salomatlik haftaliklarida ishtirok etish;\n— Institut binosi va talabalar turar joyida jadval asosida navbatchilik qilish;\n— kafedra va Institutdagi jamoatchilik ishlari yo‘nalishlariga mas’ullik (o‘quv, ilmiy, magistratura, ma’naviy-ma’rifiy, xo‘jalik ishlari);\n— Vazirlik buyrug‘i bilan tuzilgan ishchi guruhlar faoliyatida ishtirok etish.",
+      "en": "Departmental, regional and community work. Examples include public health awareness, health weeks, institute or dormitory duties, departmental responsibilities and ministerial working groups."
+    }
+  },
+  {
+    "id": "6",
+    "section": "research",
+    "max": 3,
+    "title": {
+      "ru": "Научные конференции",
+      "uz": "Ilmiy konferensiyalar",
+      "en": "Scientific conferences"
+    },
+    "detail": {
+      "ru": "Участие в работе научных конференций \n(международный уровень — 3 балла, республиканский уровень — 1 балл).",
+      "uz": "Ilmiy konferensiyalar ishida ishtirok etish\n(xalqaro daraja — 3 ball, respublika darajasi — 1 ball).",
+      "en": "Participation in scientific conferences. International level: 3 points. National level: 1 point."
+    }
+  },
+  {
+    "id": "7",
+    "section": "research",
+    "max": 20,
+    "title": {
+      "ru": "Публикации и монографии",
+      "uz": "Nashrlar va monografiyalar",
+      "en": "Publications and monographs"
+    },
+    "detail": {
+      "ru": "Публикация материалов и монографий в научных изданиях, в том числе зарубежных:\n— статьи в журналах квартилей Q1–Q4 — 0–9 баллов;\n— статьи в материалах конференций, индексируемых в Scopus, — 0–6 баллов;\n— статьи в отечественных и зарубежных журналах, признанных Высшей аттестационной комиссией, — 0–2 балла;\n— опубликованные монографии — 0–3 балла.",
+      "uz": "Ilmiy nashrlarda, shu jumladan xorijiy nashrlarda materiallar va monografiyalar e’lon qilish:\n— Q1–Q4 kvartillaridagi jurnallarda chop etilgan maqolalar — 0–9 ball;\n— Scopus bazasida indeksatsiya qilinadigan konferensiya materiallarida chop etilgan maqolalar — 0–6 ball;\n— Oliy attestatsiya komissiyasi tomonidan e’tirof etilgan mahalliy va xorijiy jurnallarda chop etilgan maqolalar — 0–2 ball;\n— nashr etilgan monografiyalar — 0–3 ball.",
+      "en": "Scholarly publications. Q1–Q4 journal articles (0–9), Scopus-indexed conference papers (0–6), articles in journals recognized by the Higher Attestation Commission (0–2), and published monographs (0–3)."
+    }
+  },
+  {
+    "id": "8",
+    "section": "research",
+    "max": 3,
+    "title": {
+      "ru": "Научные проекты и договоры",
+      "uz": "Ilmiy loyihalar va shartnomalar",
+      "en": "Research projects and contracts"
+    },
+    "detail": {
+      "ru": "Руководство международными и республиканскими научными проектами, хозяйственными договорами либо участие в них \n(руководство научным проектом — 3 балла \nруководство хозяйственным договором — 2 балла,\nтолько участие в проекте — 1 балл).",
+      "uz": "Xalqaro va respublika ilmiy loyihalariga, xo‘jalik shartnomalariga rahbarlik qilish yoki ularda ishtirok etish\n(ilmiy loyihaga rahbarlik qilish — 3 ball\nxo‘jalik shartnomasiga rahbarlik qilish — 2 ball,\nfaqat loyihada ishtirok etish — 1 ball).",
+      "en": "Leading or taking part in international or national research projects and contracts. Lead a research project (3), lead a research contract (2), or participate (1)."
+    }
+  },
+  {
+    "id": "9",
+    "section": "research",
+    "max": 5,
+    "title": {
+      "ru": "Патенты и изобретения",
+      "uz": "Patentlar va ixtirolar",
+      "en": "Patents and inventions"
+    },
+    "detail": {
+      "ru": "Авторство патентов и изобретений/\nПредставляются подтверждающие документы.",
+      "uz": "Patentlar va ixtirolar muallifligi. \nTasdiqlovchi hujjatlar taqdim etiladi.",
+      "en": "Authorship of patents and inventions. Provide supporting documents."
+    }
+  },
+  {
+    "id": "10",
+    "section": "research",
+    "max": 2,
+    "title": {
+      "ru": "Руководство докторантами",
+      "uz": "Doktorantlarga rahbarlik",
+      "en": "Doctoral supervision"
+    },
+    "detail": {
+      "ru": "Научное руководство диссертационными исследованиями базовых докторантов и докторантов \n(при своевременной защите дополнительно начисляются — 3 балла).",
+      "uz": "Tayanch doktorantlar va doktorantlarning dissertatsiya tadqiqotlariga ilmiy rahbarlik qilish\n(o‘z vaqtida himoya qilingan taqdirda qo‘shimcha ravishda — 3 ball beriladi).",
+      "en": "Supervising doctoral research. The rubric mentions an additional 3 points for a timely defense."
+    }
+  },
+  {
+    "id": "11",
+    "section": "research",
+    "max": 5,
+    "title": {
+      "ru": "Индекс Хирша в Scopus",
+      "uz": "Scopus bazasidagi Xirsh indeksi",
+      "en": "Scopus h-index"
+    },
+    "detail": {
+      "ru": "Наличие у преподавателя международного индекса Хирша (h-index) в базе Scopus (5 и выше — 5 баллов, 2–4 — 3 балла, 1 — 1 балл).",
+      "uz": "O‘qituvchining Scopus bazasida xalqaro Xirsh indeksiga (h-index) egaligi\n(5 va undan yuqori — 5 ball, 2–4 — 3 ball, 1 — 1 ball).",
+      "en": "Scopus h-index. An index of 1 gives 1 point, 2–4 gives 3 points, and 5 or more gives 5 points."
+    }
+  },
+  {
+    "id": "12",
+    "section": "development",
+    "max": 3,
+    "title": {
+      "ru": "Сотрудничество с образовательными организациями",
+      "uz": "Taʼlim muassasalari bilan hamkorlik",
+      "en": "Cooperation with educational institutions"
+    },
+    "detail": {
+      "ru": "Участие в укреплении сотрудничества с другими образовательными учреждениями — высшими образовательными учреждениями, академическими лицеями и профессиональными колледжами, в том числе:\n— организация преподавательской деятельности и тренингов по повышению уровня знаний их работников;\n— совместное издание учебной литературы и укрепление инновационного сотрудничества;\n— членство в учёных советах, Высшей аттестационной комиссии и научных семинарах, участие в семинарах и защитах в качестве рецензента или оппонента;\n— трудоустройство выпускника магистратуры на кафедру; признание выпускника одарённым студентом по результатам рейтинга студентов выпускного курса;\n— проведение преподавателями кафедры иностранных языков дополнительных занятий по иностранному языку для педагогических работников Института.",
+      "uz": "Boshqa ta’lim muassasalari — oliy ta’lim muassasalari, akademik litseylar va professional kollejlar bilan hamkorlikni mustahkamlashda ishtirok etish, jumladan:\n— ularning xodimlari bilim darajasini oshirishga qaratilgan o‘qituvchilik faoliyati va treninglarni tashkil etish;\n— o‘quv adabiyotlarini hamkorlikda nashr etish va innovatsion hamkorlikni mustahkamlash;\n— ilmiy kengashlar, Oliy attestatsiya komissiyasi va ilmiy seminarlar a’zosi bo‘lish, seminarlar va himoyalarda taqrizchi yoki opponent sifatida ishtirok etish;\n— magistratura bitiruvchisini kafedraga ishga qabul qilish; bitiruvchi kurs talabalari reytingi natijalariga ko‘ra bitiruvchini iqtidorli talaba deb e’tirof etish;\n— xorijiy tillar kafedrasi o‘qituvchilari tomonidan Institut pedagog xodimlari uchun xorijiy til bo‘yicha qo‘shimcha mashg‘ulotlar o‘tkazish.",
+      "en": "Cooperation with universities, academic lyceums or vocational colleges. Examples include staff training, joint publications, academic councils or review work, recruitment of a master’s graduate, identifying talented graduates and language lessons for staff."
+    }
+  },
+  {
+    "id": "13",
+    "section": "development",
+    "max": 4,
+    "title": {
+      "ru": "Международный обмен",
+      "uz": "Xalqaro almashinuv",
+      "en": "International exchanges"
+    },
+    "detail": {
+      "ru": "Участие в программах обмена с зарубежными высшими образовательными учреждениями и их организация.\nУчитываются выступления педагогического работника (либо магистранта под его научным руководством) с докладом на зарубежных конференциях, повышение квалификации в зарубежных вузах и участие в программах обмена опытом.",
+      "uz": "Xorijiy oliy ta’lim muassasalari bilan almashinuv dasturlarida ishtirok etish va ularni tashkil etish.\nPedagog xodimning (yoki uning ilmiy rahbarligidagi magistrantning) xorijiy konferensiyalarda ma’ruza bilan ishtirok etishi, xorijiy oliy ta’lim muassasalarida malaka oshirishi va tajriba almashish dasturlarida ishtirok etishi hisobga olinadi.",
+      "en": "International university exchanges. Examples include presentations at foreign conferences by a lecturer or their master’s student, professional development abroad and exchange of experience."
+    }
+  },
+  {
+    "id": "14",
+    "section": "development",
+    "max": 3,
+    "title": {
+      "ru": "Развитие инфраструктуры и ресурсов",
+      "uz": "Infratuzilma va resurslarni rivojlantirish",
+      "en": "Institutional infrastructure and resources"
+    },
+    "detail": {
+      "ru": "Участие в открытии нового направления подготовки, кафедры или лаборатории, а также в пополнении электронной базы Информационно-ресурсного центра.\nУчитываются участие педагогического работника в открытии нового направления подготовки, кафедры или лаборатории; регулярное пополнение электронной базы Информационно-ресурсного центра, веб-сайта кафедры и раздела «Научный потенциал» Высшей аттестационной комиссии; работа в системе электронного документооборота.",
+      "uz": "Yangi ta’lim yo‘nalishi, kafedra yoki laboratoriyani ochish, shuningdek Axborot-resurs markazining elektron bazasini to‘ldirishda ishtirok etish.\nPedagog xodimning yangi ta’lim yo‘nalishi, kafedra yoki laboratoriyani ochishdagi ishtiroki; Axborot-resurs markazining elektron bazasi, kafedra veb-sayti va Oliy attestatsiya komissiyasining «Ilmiy salohiyat» bo‘limini muntazam to‘ldirish; elektron hujjat aylanishi tizimida ishlash hisobga olinadi.",
+      "en": "Work on new programmes, departments or laboratories, adding materials to the resource centre or departmental site, maintaining the Higher Attestation Commission’s research section, and working with electronic document management."
+    }
+  },
+  {
+    "id": "15",
+    "section": "personal",
+    "max": 3,
+    "title": {
+      "ru": "Учёная степень и звание",
+      "uz": "Ilmiy daraja va ilmiy unvon",
+      "en": "Scientific degree and academic title"
+    },
+    "detail": {
+      "ru": "Учёная степень и учёное звание:\nдоктор наук (DSc), профессор — 3 балла;\nкандидат наук (PhD), доцент — 2 балла.\nАкадемикам и лауреатам государственных наград дополнительно начисляются 4 балла.",
+      "uz": "Ilmiy daraja va ilmiy unvon:\nfan doktori (DSc), professor — 3 ball;\nfan nomzodi (PhD), dotsent — 2 ball.\nAkademiklar va davlat mukofotlari laureatlariga qo‘shimcha ravishda 4 ball beriladi.",
+      "en": "Scientific degree and academic title. DSc or Professor: 3 points. PhD or Docent: 2 points. The rubric mentions an additional 4 points for academicians and state award recipients."
+    }
+  },
+  {
+    "id": "16",
+    "section": "personal",
+    "max": 2,
+    "title": {
+      "ru": "Повышение квалификации",
+      "uz": "Malaka oshirish",
+      "en": "Professional development"
+    },
+    "detail": {
+      "ru": "Прохождение курсов повышения квалификации.\nПредставляются подтверждающие документы.",
+      "uz": "Malaka oshirish kurslaridan o‘tish.\nTasdiqlovchi hujjatlar taqdim etiladi.",
+      "en": "Completed professional development courses. Provide supporting documents."
+    }
+  },
+  {
+    "id": "17",
+    "section": "personal",
+    "max": 2,
+    "title": {
+      "ru": "Иностранные языки",
+      "uz": "Xorijiy tillar",
+      "en": "Foreign languages"
+    },
+    "detail": {
+      "ru": "Владение иностранными языками, разработка материалов и их практическое использование при преподавании дисциплины.\nПредставляются соответствующие сертификаты (свидетельства) о владении иностранными языками и подтверждающие документы об использовании иностранного языка при разработке материалов и преподавании дисциплины.",
+      "uz": "Xorijiy tillarni bilish, materiallarni ishlab chiqish va fan o‘qitishda ulardan amalda foydalanish.\nXorijiy tillarni bilish to‘g‘risidagi tegishli sertifikatlar (guvohnomalar), shuningdek materiallarni ishlab chiqish va fan o‘qitishda xorijiy tildan foydalanilganligini tasdiqlovchi hujjatlar taqdim etiladi.",
+      "en": "Foreign-language proficiency and its practical use in materials and teaching. Provide certificates and documentary evidence of use."
+    }
+  },
+  {
+    "id": "18",
+    "section": "personal",
+    "max": 3,
+    "title": {
+      "ru": "Зарубежные стажировки",
+      "uz": "Xorijiy stajirovkalar",
+      "en": "International internships"
+    },
+    "detail": {
+      "ru": "Прохождение стажировки в зарубежных образовательных и научных учреждениях и организация сотрудничества.\nПредставляются подтверждающие документы.",
+      "uz": "Xorijiy ta’lim va ilmiy muassasalarda stajirovka o‘tash hamda hamkorlikni tashkil etish.\nTasdiqlovchi hujjatlar taqdim etiladi.",
+      "en": "Internships at educational or research institutions abroad and organizing cooperation. Provide supporting documents."
+    }
+  }
+]
