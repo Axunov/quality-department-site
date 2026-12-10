@@ -12,23 +12,26 @@ import styles from "./supplements.module.css";
 
 type Copy = ReturnType<typeof getSupplementCopy>;
 type Role = "teacher" | "admin" | "expert" | "council" | "accountant";
+const staffRoles = ["expert", "council", "accountant"] as const;
+type StaffRole = typeof staffRoles[number];
+type StaffEnrollment = { email: string; role: StaffRole };
 type Status = "draft" | "submitted" | "revision" | "reviewed" | "approved" | "denied";
 type Profile = { id: string; name: string; department: string; role: Role; active: boolean; email?: string };
 type Evidence = { criterion: string; note: string; documents: string[] };
 type Application = {
   id: string; owner_id: string; name: string; department: string; faculty: string; position: string; academic_year: string;
   status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[];
-  review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
+  reviewer_name?: string | null; review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
   defense_bonus: number | null; award_bonus: number | null;
   decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
-type State = { profile: Profile | null; needs_mfa: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
+type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; needs_mfa: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
 type Run = (command: string, data?: Record<string, unknown>) => Promise<void>;
 type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
 const bucket = evidenceUploads;
-const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError"];
+const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited"];
 const actions: Record<string, CopyKey> = { create:"create", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
@@ -145,11 +148,18 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     link.click();
   });
   const authResult = async (response: Promise<{ error: unknown }>) => {
-    if ((await response).error) throw new Error("authError");
+    const { error } = await response;
+    if (!error) return;
+    const code = typeof error === "object" && "code" in error ? error.code : undefined;
+    if (code === "email_address_not_authorized") throw new Error("mailRestricted");
+    if (code === "email_not_confirmed") throw new Error("emailUnconfirmed");
+    if (code === "over_email_send_rate_limit") throw new Error("mailRateLimited");
+    throw new Error("authError");
   };
   const status = error ? <p className={styles.error} role="alert">{error === "missing_documents" ? facultyCopy[locale].noEvidence : t(error)}</p>
     : notice ? <p className={styles.notice} role="status">{t(notice)}</p> : null;
-  const ownArea = state?.profile && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === state.profile?.role);
+  const accountRole = state?.profile?.role ?? state?.registration_role;
+  const ownArea = accountRole && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === accountRole);
   const wrongArea = role !== "teacher" && state?.profile?.active && state.profile.role !== role;
   let content: ReactNode;
   if (identity === undefined) content = <p>{t("loading")}</p>;
@@ -162,9 +172,10 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     <p className={styles.notice}>{copy.roleMismatch}</p>
     {ownArea && <a className={styles.textLink} href={portalPath(locale, ownArea)}>{copy[ownArea]}</a>}
   </div>;
-  else if (!state.profile && area !== "registration" && area !== "teacher") content = <div className={styles.stack}>
-    <p className={styles.notice}>{copy.roleMismatch}</p>
-    <a className={styles.textLink} href={portalPath(locale, "registration")}>{copy.registration}</a>
+  else if (role !== "teacher" && accountRole !== role) content = <div className={styles.stack}>
+    <p className={styles.notice}>{t("staffAccessMissing")}</p>
+    <a className={styles.textLink} href={portalPath(locale, ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</a>
+    <Button disabled={busy} onClick={() => void work(() => refresh(identity))}>{t("retry")}</Button>
   </div>;
   else if (!state.profile) content = <form className={styles.stack} onSubmit={event => {
     event.preventDefault();
@@ -177,7 +188,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     </div><Button primary disabled={busy}>{t("activate")}</Button>
   </form>;
   else if (!state.profile.active) content = <p className={styles.notice}>{t("pending")}</p>;
-  else if (area === "registration") content = <a className={styles.textLink} href={portalPath(locale, "teacher")}>{copy.teacher}</a>;
+  else if (area === "registration") content = <a className={styles.textLink} href={portalPath(locale, ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</a>;
   else if (state.needs_mfa) content = <StaffVerification client={client} t={t} busy={busy}
     work={work} finish={() => refresh(identity)} />;
   else {
@@ -185,7 +196,10 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     const applications = state.applications;
     const app = applications.find(item => item.id === selected);
     content = <>
-      {role === "admin" && <People locale={locale} users={state.people} run={run} busy={busy} />}
+      {role === "admin" && <>
+        <StaffEnrollmentForm t={t} entries={state.staff_enrollments ?? []} run={run} busy={busy} />
+        <People locale={locale} users={state.people} run={run} busy={busy} />
+      </>}
       {role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
       {role !== "accountant" && <div className={`${styles.split} ${styles.stack}`}>
         <div className={styles.list}>
@@ -227,8 +241,8 @@ function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, on
   onRecovered: () => void;
 }) {
   const t = getSupplementCopy(locale);
-  const [reset, setReset] = useState(false);
-  const mode = reset ? "reset" : area === "registration" ? "signUp" : "signIn";
+  const [mode, setMode] = useState<"reset" | "signUp" | "signIn">(area === "registration" ? "signUp" : "signIn");
+  const staffSignup = staffRoles.some(role => role === areaRole[area]);
   return <div className={styles.stack}>
     <form className={styles.stack} onSubmit={handleForm(data => onAuth(async () => {
       const email = formString(data, "email").trim();
@@ -251,7 +265,12 @@ function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, on
       <Button primary disabled={busy}>{t(recovery ? "newPassword" : mode)}</Button>
     </form>
     {!recovery && area === "registration" && <a className={styles.textLink} href={portalPath(locale, "teacher")}>{t("signIn")}</a>}
-    {!recovery && area !== "registration" && <Button disabled={busy} onClick={() => setReset(!reset)}>{t(reset ? "signIn" : "reset")}</Button>}
+    {!recovery && area !== "registration" && <div className={styles.row}>
+      {mode === "signIn" ? <>
+        {staffSignup && <Button disabled={busy} onClick={() => setMode("signUp")}>{t("signUp")}</Button>}
+        <Button disabled={busy} onClick={() => setMode("reset")}>{t("reset")}</Button>
+      </> : <Button disabled={busy} onClick={() => setMode("signIn")}>{t("signIn")}</Button>}
+    </div>}
   </div>;
 }
 
@@ -288,6 +307,28 @@ function StaffVerification({ client, t, busy, work, finish }: {
         <Button primary disabled={busy}>{t("mfaVerify")}</Button>
       </form>}
   </div>;
+}
+
+function StaffEnrollmentForm({ t, entries, run, busy }: { t: Copy; entries: StaffEnrollment[]; run: Run; busy: boolean }) {
+  return <section className={styles.item}>
+    <h3>{t("staffEnrollment")}</h3>
+    <p className={styles.help}>{t("staffEnrollmentHelp")}</p>
+    <form className={styles.stack} onSubmit={handleForm(data => run("staff_enroll", {
+      email:formString(data, "email"), role:formString(data, "role"),
+    }))}>
+      <div className={styles.grid}>
+        <Field label={t("email")}><input name="email" type="email" maxLength={254} required /></Field>
+        <Field label={t("staffRole")}><select name="role">
+          {staffRoles.map(role => <option key={role} value={role}>{t(role)}</option>)}
+        </select></Field>
+      </div>
+      <Button primary disabled={busy}>{t("save")}</Button>
+    </form>
+    {entries.length > 0 && <ul className={styles.stack}>{entries.map(entry => <li className={styles.row} key={entry.email}>
+      <span>{entry.email} · {t(entry.role)}</span>
+      <Button disabled={busy} onClick={() => void run("staff_cancel", { email:entry.email })}>{t("staffCancel")}</Button>
+    </li>)}</ul>}
+  </section>;
 }
 
 function People({ locale, users, run, busy }: { locale: SupplementLocale; users: Profile[]; run: Run; busy: boolean }) {
@@ -336,7 +377,7 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   const t = facultyCopy[locale];
   const owner = app.owner_id === profile.id;
   const editable = owner && (app.status === "draft" || app.status === "revision");
-  const reviewing = !owner && profile.role === "expert" && app.status === "submitted";
+  const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
   const deciding = !owner && profile.role === "council" && app.status === "reviewed";
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
   return <article className={styles.item}>
@@ -347,6 +388,7 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
       {app.review_note && <p className={styles.notice}>{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
       {app.decision_ref && <p className={styles.notice}><strong>{app.decision_ref} · </strong>{app.decision_note}</p>}
       {app.scores && <>
+        {app.reviewer_name && <p>{c("reviewer")}: {app.reviewer_name}</p>}
         <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>
         <SectionCards locale={locale} scores={app.scores} />
         {!!app.defense_bonus && <p>{t.defense}</p>}{!!app.award_bonus && <p>{t.award}</p>}
