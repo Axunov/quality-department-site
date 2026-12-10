@@ -5,6 +5,7 @@ import { portalAreas, portalPath, supplementLocale } from "@/lib/supplements/por
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
 import { CabinetIcon, Languages } from "../portal-parts";
+import { academicYear } from "@/lib/supplements/faculty";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import styles from "../supplements.module.css";
 
@@ -38,8 +39,8 @@ export default async function CabinetPage(props: Props) {
     </div>
     <section className={styles.cabinetHero}>
       <CabinetIcon area={area} />
-      <h1>{t[area]}</h1>
-      <p>{t[`${area}Help`]}</p>
+      <div><h1>{t[area]}</h1><p>{t[`${area}Help`]}</p></div>
+      <span className={styles.yearLabel}>{academicYear}</span>
     </section>
     {backend ? <Workspace {...backend} locale={locale} area={area} /> : <>
       <p className={styles.notice} role="status">{t.unavailable}</p>

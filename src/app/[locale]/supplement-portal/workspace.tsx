@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink } from "lucide-react";
+import { ExternalLink, Inbox, RefreshCw, Search, Settings2 } from "lucide-react";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { academicYear, allowedScoreChoices, evidenceUploads, facultyRubric, facultyBreakdown, maxFacultyScore, totalFacultyScore, type Scores } from "@/lib/supplements/faculty";
@@ -19,12 +19,17 @@ type StaffEnrollment = { email: string; role: StaffRole };
 type Status = "draft" | "submitted" | "revision" | "reviewed" | "approved" | "denied";
 type Profile = { id: string; name: string; department: string; role: Role; active: boolean; email?: string };
 type Evidence = { criterion: string; note: string; documents: string[] };
+type ReviewDraft = {
+  scores: Scores; breakdown: Scores; survey: boolean; defense_bonus: number; award_bonus: number; note: string; ref: string;
+  editor?: string; updated_at?: string;
+};
+const emptyReview: ReviewDraft = {scores:{},breakdown:{},survey:true,defense_bonus:0,award_bonus:0,note:"",ref:""};
 type Application = {
   id: string; owner_id: string; name: string; department: string; faculty: string; position: string; academic_year: string;
   status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[];
   reviewer_name?: string | null; review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
   defense_bonus: number | null; award_bonus: number | null;
-  can_finalize?: boolean; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
+  can_claim?: boolean; review_version?: number; review_draft?: ReviewDraft | null; can_finalize?: boolean; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
 type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; staff_email_confirmation_required?: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
@@ -32,8 +37,8 @@ type Run = (command: string, data?: Record<string, unknown>) => Promise<void>;
 type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
 const bucket = evidenceUploads;
-const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited", "invalidCredentials"];
-const actions: Record<string, CopyKey> = { create:"create", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
+const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited", "invalidCredentials", "stale_review"];
+const actions: Record<string, CopyKey> = { create:"create", claim:"claimReview", release_review:"releaseReview", save_review:"reviewDraftSaved", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
   new Intl.DateTimeFormat(dateLocale[locale], {dateStyle:"medium", timeZone:"Asia/Tashkent"}).format(new Date(value));
@@ -65,6 +70,10 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   const [notice, setNotice] = useState<CopyKey | null>(null);
   const [error, setError] = useState<CopyKey | null>(null);
   const [selected, setSelected] = useState("");
+  const [reviewReset, setReviewReset] = useState(0);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<Status | "">("");
+  const refreshTicket = useRef(0);
   const activeIdentity = useRef<string | null>(null);
   const actionLock = useRef(false);
 
@@ -76,8 +85,9 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
 
   const role = areaRole[area];
   const refresh = useCallback(async (user: string) => {
+    const ticket = ++refreshTicket.current;
     const next: State = await rpc("state", { scope: role });
-    if (activeIdentity.current === user) setState(next);
+    if (ticket === refreshTicket.current && activeIdentity.current === user) setState(next);
   }, [rpc, role]);
 
   useEffect(() => {
@@ -100,6 +110,19 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     });
   }, [identity, refresh]);
 
+  useEffect(() => {
+    if (!identity || recovery || area === "registration") return;
+    const sync = () => {
+      if (document.visibilityState === "visible" && !actionLock.current) void refresh(identity).catch(() => {});
+    };
+    const timer = window.setInterval(sync, 15000);
+    document.addEventListener("visibilitychange", sync);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [identity, recovery, area, refresh]);
+
   async function work(action: () => Promise<void>, message?: CopyKey) {
     if (actionLock.current) return;
     actionLock.current = true;
@@ -112,6 +135,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     } catch (problem) {
       const key = problem instanceof Error ? problem.message : "";
       setError(failures.find(failure => failure === key) ?? "failed");
+      if (identity && (key === "stale_review" || key === "access_denied")) await refresh(identity).catch(() => {});
     } finally {
       actionLock.current = false;
       setBusy(false);
@@ -122,8 +146,9 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     const result = await rpc(op, data);
     if (op === "create" && result?.id) setSelected(result.id);
     if (identity) await refresh(identity);
+    if (op === "save_review") setReviewReset(previous => previous + 1);
   }
-  const run: Run = (op, data) => work(() => mutate(op, data), "ok");
+  const run: Run = (op, data) => work(() => mutate(op, data), op === "save_review" ? "reviewDraftSaved" : "ok");
   const upload: Upload = async (app, files) => {
     if (!files.length || files.length > 5) throw new Error("fileError");
     const validated = await Promise.all(files.map(async file => {
@@ -198,29 +223,56 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     const profile = state.profile;
     const applications = state.applications;
     const app = applications.find(item => item.id === selected);
+    const needle = query.trim().toLocaleLowerCase(locale);
+    const filtered = applications.filter(item => (!statusFilter || item.status === statusFilter)
+      && [item.name,item.faculty,item.department,item.academic_year].join(" ").toLocaleLowerCase(locale).includes(needle));
+    const displayed = app;
+    const pendingCount = applications.filter(item => item.status === "submitted" || item.status === "reviewed").length;
     content = <>
-      {role === "admin" && <>
+      <div className={styles.workspaceIdentity}>
+        <div><strong>{profile.name}</strong><p>{profile.department}</p></div>
+        <span>{t(role)}</span>
+      </div>
+      {role === "admin" && <details className={styles.workspaceSettings}>
+        <summary><Settings2 size={18} aria-hidden />{t("staff")}</summary>
         <StaffEnrollmentForm t={t} entries={state.staff_enrollments ?? []} run={run} busy={busy} />
         <People locale={locale} users={state.people} run={run} busy={busy} />
-      </>}
+      </details>}
       {role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
-      {role !== "accountant" && <div className={`${styles.split} ${styles.stack}`}>
-        <div className={styles.list}>
-          <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
-          {role === "teacher" && <button type="button" className={`${styles.button} ${styles.caseButton}`}
-            aria-pressed={selected === "new"} onClick={() => setSelected("new")}>{t("newCase")}</button>}
-          {!applications.length && <p className={styles.help}>{t("noCases")}</p>}
-          {applications.map(item => <button type="button" key={item.id} className={`${styles.button} ${styles.caseButton}`}
-            aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
-            {item.academic_year} · {t(item.status)}{item.owner_id !== profile.id && <><br />{item.name}</>}
+      {role !== "accountant" && <div className={styles.workspaceGrid}>
+        <aside className={styles.registry}>
+          <div className={styles.registryHeading}>
+            <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
+            <button className={styles.iconButton} type="button" aria-label={t("refreshRegistry")} title={t("refreshRegistry")}
+              disabled={busy} onClick={() => void work(() => refresh(identity))}><RefreshCw size={16} aria-hidden /></button>
+          </div>
+          {role === "teacher" ? <button type="button" className={`${styles.button} ${styles.primary} ${styles.caseButton}`}
+            aria-pressed={selected === "new"} onClick={() => setSelected("new")}>{t("newCase")}</button> : <>
+            <p className={styles.registryCount}>{t("registryOpen")} <strong>{pendingCount}</strong></p>
+            <label className={styles.registrySearch}><Search size={16} aria-hidden />
+              <input type="search" aria-label={t("searchCases")} placeholder={t("searchCases")} value={query}
+                onChange={event => {setQuery(event.target.value);setSelected("");}} />
+            </label>
+            <Field label={t("filterStatus")}><select value={statusFilter} onChange={event => {
+              setStatusFilter(event.target.value as Status | "");setSelected("");
+            }}>
+              <option value="">{t("allStatuses")}</option>
+              {(["submitted","reviewed","revision","approved","denied"] as const).map(status => <option key={status} value={status}>{t(status)}</option>)}
+            </select></Field>
+          </>}
+          {!filtered.length && <p className={styles.help}>{t("noCases")}</p>}
+          {filtered.map(item => <button type="button" key={item.id} className={styles.registryCase}
+            aria-pressed={selected !== "new" && displayed?.id === item.id} onClick={() => setSelected(item.id)}>
+            <strong>{item.owner_id !== profile.id ? item.name : item.academic_year}</strong>
+            <span>{item.can_claim ? t("sharedQueue") : item.review_draft ? t("reviewDraftSaved") : t(item.status)}</span>
           </button>)}
-        </div>
-        <div>
+        </aside>
+        <div className={styles.workspaceDetail}>
           {selected === "new" && role === "teacher" ? <NewApplication locale={locale} run={run} busy={busy} />
-            : app ? <Dossier key={app.id + app.status + (app.review_note ?? "")} app={app} profile={profile} people={state.people}
+            : displayed ? <Dossier key={displayed.id + displayed.status + String(reviewReset)} app={displayed} profile={profile} people={state.people}
               locale={locale} busy={busy} run={run} upload={upload} open={open}
               transact={(op, build) => work(async () => mutate(op, await build()), "ok")} />
-              : <p className={styles.help}>{t("chooseCase")}</p>}
+              : <div className={styles.workspaceEmpty}><Inbox size={27} aria-hidden />{t("chooseCase")}</div>}
         </div>
       </div>}
     </>;
@@ -347,6 +399,12 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   const editable = owner && (app.status === "draft" || app.status === "revision");
   const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
   const deciding = !owner && app.status === "reviewed" && app.can_finalize;
+  if (app.can_claim) return <article className={styles.workspaceEmpty}>
+    <Inbox size={27} aria-hidden /><h3>{app.name}</h3>
+    <p>{app.faculty} · {app.department} · {app.academic_year}</p>
+    <p>{c("claimHelp")}</p>
+    <Button primary disabled={busy} onClick={() => void run("claim",{id:app.id})}>{c("claimReview")}</Button>
+  </article>;
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
   function renderEvidence(item: Criterion) {
     const saved = evidence.get(item.id);
@@ -405,6 +463,17 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
         </details>
         <p className={styles.help}>{t.drafts}</p>
       </>}
+      {!owner && profile.role === "admin" && ["submitted","revision","reviewed"].includes(app.status) && <details className={styles.workspaceSettings}><summary>{c("assign")}</summary><form className={styles.stack}
+        onSubmit={handleForm(data => run("assign",{id:app.id,experts:data.getAll("expert")}))}>
+        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className={styles.check}>
+          <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
+        </label>)}
+        <div className={styles.row}>
+          <Button disabled={busy}>{c("save")}</Button>
+          {!!app.experts.length && app.status !== "revision" && <Button disabled={busy}
+            onClick={() => void run("release_review",{id:app.id})}>{c("releaseReview")}</Button>}
+        </div>
+      </form></details>}
       {deciding && <form id="faculty-final-decision" className={styles.reviewActions} onSubmit={handleForm(data =>
         run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:data.get("ref"),note:data.get("note")}))}>
         <h3>{t.finalDecision}</h3>
@@ -423,14 +492,6 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
         {!app.evidence.length && <p className={styles.help}>{t.noEvidence}</p>}
         <Button primary disabled={busy || !app.evidence.length} onClick={() => void run("submit",{id:app.id})}>{c("submit")}</Button>
       </>}
-      {!owner && profile.role === "admin" && ["submitted","revision"].includes(app.status) && <form className={styles.stack}
-        onSubmit={handleForm(data => run("assign",{id:app.id,experts:data.getAll("expert")}))}>
-        <h3>{c("assign")}</h3>
-        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className={styles.check}>
-          <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
-        </label>)}
-        <Button disabled={busy}>{c("save")}</Button>
-      </form>}
       <details className={styles.item}><summary>{c("history")}</summary>
         <ol className={styles.stack}>{app.history.map((entry,index) => <li key={index}>
           {formatDate(entry.created_at,locale)} · {actions[entry.action] ? c(actions[entry.action]) : entry.action}
@@ -446,17 +507,24 @@ function Review({ app, locale, run, busy, renderEvidence }: {
 }) {
   const t = facultyCopy[locale];
   const c = getSupplementCopy(locale);
-  const [scores,setScores] = useState<Scores>({});
-  const [defense,setDefense] = useState(false);
-  const [award,setAward] = useState(false);
-  const [parts,setParts] = useState<Scores>({});
-  const [useSurvey,setUseSurvey] = useState(true);
+  const [edits,setEdits] = useState<{ version: number; draft: ReviewDraft } | null>(null);
+  const incoming = app.review_draft ?? emptyReview;
+  const draft = edits?.draft ?? incoming;
+  const liveVersion = app.review_version ?? 0;
+  const version = edits?.version ?? liveVersion;
+  const stale = version !== liveVersion;
+  function changeDraft(changes: Partial<ReviewDraft>) {
+    setEdits(previous => ({version:previous?.version ?? liveVersion, draft:{...(previous?.draft ?? incoming), ...changes}}));
+  }
+  const {scores,breakdown:parts,survey:useSurvey} = draft;
+  const defense = draft.defense_bonus === 3;
+  const award = draft.award_bonus === 4;
   const sum = (keys: readonly {id: string}[]) =>
     Math.round(keys.reduce((total,part) => total+(parts[part.id] ?? 0),0)*100)/100;
   const totals: Scores = {...scores, "1.2":useSurvey ? sum(facultyBreakdown.teaching_survey) : parts.register ?? 0,
     "3":sum(facultyBreakdown.outreach),"7":sum(facultyBreakdown.publications)};
   const total = totalFacultyScore(totals,defense,award);
-  const changePart = (id: string, value: string) => setParts(previous => ({...previous,[id]:Number(value)}));
+  const changePart = (id: string, value: string) => changeDraft({breakdown:{...parts,[id]:Number(value)}});
   const evidence = new Set(app.evidence.map(entry => entry.criterion));
   function renderScore(item: Criterion) {
     const supported = evidence.has(item.id);
@@ -465,7 +533,7 @@ function Review({ app, locale, run, busy, renderEvidence }: {
     if (breakdown) return <fieldset className={styles.reviewBreakdown} disabled={!supported || busy}>
       <legend>{t.score}</legend>
       {item.id === "1.2" && <Field label={t.scoreSource}><select value={useSurvey ? "yes" : "no"}
-        onChange={e => setUseSurvey(e.target.value === "yes")}>
+        onChange={e => changeDraft({survey:e.target.value === "yes"})}>
         <option value="yes">{t.surveyYes}</option><option value="no">{t.surveyNo}</option>
       </select></Field>}
       {item.id === "1.2" && !useSurvey ? <Field label={t.score}>
@@ -480,7 +548,7 @@ function Review({ app, locale, run, busy, renderEvidence }: {
       </Field>)}
     </fieldset>;
     const choices = allowedScoreChoices[item.id];
-    const update = (value: string) => setScores(previous => ({...previous,[item.id]:Number(value)}));
+    const update = (value: string) => changeDraft({scores:{...scores,[item.id]:Number(value)}});
     return <>
       <Field label={`${t.score} · 0–${item.max}`}>
         {choices ? <select value={scores[item.id] ?? 0} disabled={!supported || busy} onChange={e => update(e.target.value)}>
@@ -489,10 +557,10 @@ function Review({ app, locale, run, busy, renderEvidence }: {
           value={scores[item.id] ?? 0} onChange={e => update(e.target.value)} />}
       </Field>
       {item.id === "10" && <label className={styles.check}>
-        <input type="checkbox" checked={defense} disabled={!supported || busy} onChange={e => setDefense(e.target.checked)} />{t.defense}
+        <input type="checkbox" checked={defense} disabled={!supported || busy} onChange={e => changeDraft({defense_bonus:e.target.checked ? 3 : 0})} />{t.defense}
       </label>}
       {item.id === "15" && <label className={styles.check}>
-        <input type="checkbox" checked={award} disabled={!supported || busy} onChange={e => setAward(e.target.checked)} />{t.award}
+        <input type="checkbox" checked={award} disabled={!supported || busy} onChange={e => changeDraft({award_bonus:e.target.checked ? 4 : 0})} />{t.award}
       </label>}
     </>;
   }
@@ -503,12 +571,20 @@ function Review({ app, locale, run, busy, renderEvidence }: {
       }
     }
   }} onSubmit={handleForm(data => {
-    const info = { id:app.id,ref:data.get("ref"),note:data.get("note") };
-    return data.get("action") === "revision" ? run("revision",info) : run("review",{
+    if (stale) return;
+    const info = { id:app.id,ref:draft.ref,note:draft.note,version };
+    const action = data.get("action");
+    return action === "revision" ? run("revision",info) : run(action === "save_review" ? "save_review" : "review",{
       ...info,scores:Object.fromEntries(facultyRubric.map(item => [item.id,totals[item.id] ?? 0])),
       breakdown:parts, survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
     });
   })}>
+    {app.review_draft?.updated_at && <p className={styles.notice}>
+      {c("reviewDraftSaved")} · {app.review_draft.editor} · {formatDate(app.review_draft.updated_at,locale)}
+    </p>}
+    {stale && <div className={styles.notice}>{c("stale_review")}
+      <div><Button disabled={busy} onClick={() => setEdits(null)}>{c("loadReviewDraft")}</Button></div>
+    </div>}
     <div className={styles.reviewTotal} role="status">
       <span>{t.total}</span><strong>{total} <span>/ {maxFacultyScore}</span></strong>
     </div>
@@ -516,11 +592,12 @@ function Review({ app, locale, run, busy, renderEvidence }: {
       scores:totals, renderScore, firstCriterion:facultyRubric.find(item => evidence.has(item.id))?.id,
     }} />
     <div className={styles.reviewActions}>
-      <Field label={t.ref}><input name="ref" maxLength={180} /></Field>
-      <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+      <Field label={t.ref}><input name="ref" maxLength={180} value={draft.ref} onChange={e => changeDraft({ref:e.target.value})} /></Field>
+      <Field label={c("comments")}><textarea name="note" maxLength={2000} value={draft.note} onChange={e => changeDraft({note:e.target.value})} /></Field>
       <div className={styles.row}>
-        <Button primary name="action" value="review" disabled={busy}>{t.conclusion}</Button>
-        <Button name="action" value="revision" disabled={busy}>{c("returnCase")}</Button>
+        <Button primary name="action" value="review" disabled={busy || stale}>{t.conclusion}</Button>
+        <Button name="action" value="save_review" disabled={busy || stale}>{c("saveReviewDraft")}</Button>
+        <Button name="action" value="revision" disabled={busy || stale}>{c("returnCase")}</Button>
       </div>
     </div>
   </form>;
