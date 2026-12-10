@@ -20,9 +20,11 @@ export default async function DocumentGuide({ params }: Props) {
       <a className={styles.textLink} href={portalPath(locale)}>{portalText[locale].home}</a>
       <Languages locale={locale} area="documents" />
     </div>
-    <section className={styles.cabinetHero}>
-      <h1>{t.rubric}</h1><p>{t.drafts}</p><p>{t.cap}</p>
-      <a className={styles.textLink} href="https://lex.uz/uz/docs/-973497" target="_blank" rel="noreferrer">№ 20 · 10.02.2006 · LexUZ</a>
+    <section className={`${styles.cabinetHero} ${styles.readingHero}`}>
+      <h1>{t.rubric}</h1>
+      <p>{t.drafts}</p>
+      <p>{t.cap}</p>
+      <a className={`${styles.textLink} ${styles.readingSource}`} href="https://lex.uz/uz/docs/-973497" target="_blank" rel="noreferrer">№ 20 · 10.02.2006 · LexUZ</a>
     </section>
     <section className={styles.panel}><CriterionChecklist locale={locale} /></section>
   </main>;

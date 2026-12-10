@@ -237,3 +237,18 @@
   .cabinetHero .yearLabel { grid-column: 2; }
 }
 @media(max-width: 470px) { .portalResources { grid-template-columns: minmax(0,1fr); } }
+
+.cabinetHero.readingHero {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: .65rem;
+}
+.readingHero p {
+  max-width: 66ch;
+  margin: 0;
+}
+.readingHero .readingSource {
+  color: #a6e5d5;
+  margin-top: .2rem;
+  max-width: 100%;
+}

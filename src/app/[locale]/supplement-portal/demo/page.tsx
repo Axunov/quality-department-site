@@ -21,7 +21,7 @@ export default async function PracticePage({ params }: Props) {
       <a className={styles.textLink} href={portalPath(locale)}>{portalText[locale].home}</a>
       <Languages locale={locale} area="demo" />
     </div>
-    <section className={styles.cabinetHero}><h1>{t.demo}</h1><p>{t.demoIntro}</p></section>
+    <section className={`${styles.cabinetHero} ${styles.readingHero}`}><h1>{t.demo}</h1><p>{t.demoIntro}</p></section>
     <Practice locale={locale} />
   </main>;
 }
