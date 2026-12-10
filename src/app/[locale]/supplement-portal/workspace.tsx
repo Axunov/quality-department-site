@@ -27,12 +27,12 @@ type Application = {
   can_finalize?: boolean; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
-type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; needs_mfa: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
+type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; staff_email_confirmation_required?: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
 type Run = (command: string, data?: Record<string, unknown>) => Promise<void>;
 type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
 const bucket = evidenceUploads;
-const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited"];
+const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited", "invalidCredentials"];
 const actions: Record<string, CopyKey> = { create:"create", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
@@ -155,6 +155,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     if (!error) return;
     const code = typeof error === "object" && "code" in error ? error.code : undefined;
     if (code === "email_address_not_authorized") throw new Error("mailRestricted");
+    if (code === "invalid_credentials") throw new Error("invalidCredentials");
     if (code === "email_not_confirmed") throw new Error("emailUnconfirmed");
     if (code === "over_email_send_rate_limit") throw new Error("mailRateLimited");
     throw new Error("authError");
@@ -192,8 +193,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   </form>;
   else if (!state.profile.active) content = <p className={styles.notice}>{t("pending")}</p>;
   else if (area === "registration") content = <a className={styles.textLink} href={portalPath(locale, ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</a>;
-  else if (state.needs_mfa) content = <StaffVerification client={client} t={t} busy={busy}
-    work={work} finish={() => refresh(identity)} />;
+  else if (state.staff_email_confirmation_required) content = <p className={styles.notice}>{t("emailUnconfirmed")}</p>;
   else {
     const profile = state.profile;
     const applications = state.applications;
@@ -274,41 +274,6 @@ function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, on
         <Button disabled={busy} onClick={() => setMode("reset")}>{t("reset")}</Button>
       </> : <Button disabled={busy} onClick={() => setMode("signIn")}>{t("signIn")}</Button>}
     </div>}
-  </div>;
-}
-
-function StaffVerification({ client, t, busy, work, finish }: {
-  client: SupabaseClient; t: Copy; busy: boolean; work:(job: () => Promise<void>) => Promise<void>; finish: () => Promise<void>;
-}) {
-  const [factor, setFactor] = useState<{ id: string; secret?: string } | null>(null);
-  async function prepare() {
-    const list = await client.auth.mfa.listFactors();
-    if (list.error) throw new Error("authError");
-    const existing = list.data.totp[0];
-    if (existing) {
-      setFactor({ id:existing.id });
-      return;
-    }
-    for (const pending of list.data.all.filter(item => item.factor_type === "totp" && item.status === "unverified")) {
-      await client.auth.mfa.unenroll({ factorId:pending.id });
-    }
-    const { data, error } = await client.auth.mfa.enroll({ factorType:"totp", issuer:"OKKO" });
-    if (error) throw new Error("authError");
-    setFactor({ id:data.id, secret:data.totp.secret });
-  }
-  return <div className={styles.stack}>
-    <p className={styles.help}>{t("mfaHelp")}</p>
-    {!factor
-      ? <Button disabled={busy} onClick={() => void work(prepare)}>{t("mfaSetup")}</Button>
-      : <form className={styles.stack} onSubmit={handleForm(data => work(async () => {
-          const { error } = await client.auth.mfa.challengeAndVerify({ factorId:factor.id, code:formString(data,"code") });
-          if (error) throw new Error("authError");
-          await finish();
-        }))}>
-        {factor.secret && <p className={styles.item}>{t("mfaSecret")} <strong><code>{factor.secret}</code></strong></p>}
-        <Field label={t("mfaCode")}><input name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required /></Field>
-        <Button primary disabled={busy}>{t("mfaVerify")}</Button>
-      </form>}
   </div>;
 }
 
