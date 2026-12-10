@@ -24,7 +24,7 @@ type Application = {
   status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[];
   reviewer_name?: string | null; review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
   defense_bonus: number | null; award_bonus: number | null;
-  decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
+  can_finalize?: boolean; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
 type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; needs_mfa: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
@@ -381,7 +381,7 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   const owner = app.owner_id === profile.id;
   const editable = owner && (app.status === "draft" || app.status === "revision");
   const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
-  const deciding = !owner && profile.role === "council" && app.status === "reviewed";
+  const deciding = !owner && app.status === "reviewed" && app.can_finalize;
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
   function renderEvidence(item: Criterion) {
     const saved = evidence.get(item.id);
@@ -419,7 +419,11 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
     <p><span className={styles.status}>{c(app.status)}</span></p>
     <div className={styles.stack}>
       {app.review_note && <p className={styles.notice}>{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
-      {app.decision_ref && <p className={styles.notice}><strong>{app.decision_ref} · </strong>{app.decision_note}</p>}
+      {app.decision_ref && <div className={styles.notice}>
+        <strong>{app.decision_ref}</strong>
+        {app.decision_note && <p>{app.decision_note}</p>}
+        {app.decision_by && <p>{t.decisionBy} {app.decision_by}</p>}
+      </div>}
       {app.scores && <>
         {app.reviewer_name && <p>{c("reviewer")}: {app.reviewer_name}</p>}
         <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>
@@ -436,9 +440,20 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
         </details>
         <p className={styles.help}>{t.drafts}</p>
       </>}
+      {deciding && <form id="faculty-final-decision" className={styles.reviewActions} onSubmit={handleForm(data =>
+        run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:data.get("ref"),note:data.get("note")}))}>
+        <h3>{t.finalDecision}</h3>
+        <Field label={t.decisionRef}><input name="ref" minLength={2} maxLength={180} required /></Field>
+        <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+        <div className={styles.row}>
+          <Button primary name="action" value="approve" disabled={busy}>{t.approve}</Button>
+          <Button name="action" value="deny" disabled={busy}>{t.deny}</Button>
+        </div>
+      </form>}
       {reviewing
         ? <Review app={app} locale={locale} run={run} busy={busy} renderEvidence={renderEvidence} />
         : <CriterionChecklist locale={locale} renderItem={renderEvidence} />}
+      {deciding && <a className={styles.textLink} href="#faculty-final-decision">{t.finalDecision}</a>}
       {editable && <>
         {!app.evidence.length && <p className={styles.help}>{t.noEvidence}</p>}
         <Button primary disabled={busy || !app.evidence.length} onClick={() => void run("submit",{id:app.id})}>{c("submit")}</Button>
@@ -450,15 +465,6 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
           <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
         </label>)}
         <Button disabled={busy}>{c("save")}</Button>
-      </form>}
-      {deciding && <form className={styles.stack} onSubmit={handleForm(data =>
-        run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:data.get("ref"),note:data.get("note")}))}>
-        <Field label={c("councilRef")}><input name="ref" minLength={2} maxLength={180} required /></Field>
-        <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-        <div className={styles.row}>
-          <Button primary name="action" value="approve" disabled={busy}>{t.approve}</Button>
-          <Button name="action" value="deny" disabled={busy}>{t.deny}</Button>
-        </div>
       </form>}
       <details className={styles.item}><summary>{c("history")}</summary>
         <ol className={styles.stack}>{app.history.map((entry,index) => <li key={index}>
@@ -559,7 +565,7 @@ function Accounting({ payments, locale, busy, run }: { payments: Payment[]; loca
   const c = getSupplementCopy(locale);
   const t = facultyCopy[locale];
   function download() {
-    const rows = [[c("fullName"),c("department"),c("year"),t.total,c("councilRef"),t.receipt],
+    const rows = [[c("fullName"),c("department"),c("year"),t.total,t.decisionRef,t.receipt],
       ...payments.map(row => [row.name,row.department,row.academic_year,row.total,row.decision_ref,row.booked_ref])];
     const csv = rows.map(row => row.map(value => {
       const text = String(value ?? "");
