@@ -26,10 +26,10 @@ type ReviewDraft = {
 const emptyReview: ReviewDraft = {scores:{},breakdown:{},survey:true,defense_bonus:0,award_bonus:0,note:"",ref:""};
 type Application = {
   id: string; owner_id: string; name: string; department: string; faculty: string; position: string; academic_year: string;
-  status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[];
+  status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string; previous_decision_ref?: string | null }[];
   reviewer_name?: string | null; review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
   defense_bonus: number | null; award_bonus: number | null;
-  can_claim?: boolean; review_version?: number; review_draft?: ReviewDraft | null; can_finalize?: boolean; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
+  can_claim?: boolean; review_version?: number; review_draft?: ReviewDraft | null; can_finalize?: boolean; booked_at?: string | null; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
 type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; staff_email_confirmation_required?: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
@@ -38,7 +38,7 @@ type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
 const bucket = evidenceUploads;
 const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited", "invalidCredentials", "stale_review"];
-const actions: Record<string, CopyKey> = { create:"create", claim:"claimReview", release_review:"releaseReview", save_review:"reviewDraftSaved", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
+const actions: Record<string, CopyKey> = { create:"create", claim:"claimReview", reopen_review:"reopenReview", release_review:"releaseReview", save_review:"reviewDraftSaved", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
   new Intl.DateTimeFormat(dateLocale[locale], {dateStyle:"medium", timeZone:"Asia/Tashkent"}).format(new Date(value));
@@ -474,6 +474,15 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
             onClick={() => void run("release_review",{id:app.id})}>{c("releaseReview")}</Button>}
         </div>
       </form></details>}
+      {!owner && profile.role === "admin" && ["approved","denied"].includes(app.status) && !app.booked_at &&
+        <details className={styles.workspaceSettings}>
+          <summary>{c("reopenReview")}</summary>
+          <p className={styles.help}>{c("reopenReviewHelp")}</p>
+          <form className={styles.stack} onSubmit={handleForm(data => run("reopen_review",{id:app.id,note:formString(data,"note")}))}>
+            <Field label={c("reopenReason")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+            <Button disabled={busy}>{c("reopenReview")}</Button>
+          </form>
+        </details>}
       {deciding && <form id="faculty-final-decision" className={styles.reviewActions} onSubmit={handleForm(data =>
         run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:data.get("ref"),note:data.get("note")}))}>
         <h3>{t.finalDecision}</h3>
@@ -495,6 +504,7 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
       <details className={styles.item}><summary>{c("history")}</summary>
         <ol className={styles.stack}>{app.history.map((entry,index) => <li key={index}>
           {formatDate(entry.created_at,locale)} · {actions[entry.action] ? c(actions[entry.action]) : entry.action}
+          {entry.previous_decision_ref && <> · {entry.previous_decision_ref}</>}
         </li>)}</ol>
       </details>
     </div>

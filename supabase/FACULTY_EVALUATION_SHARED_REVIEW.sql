@@ -1,6 +1,7 @@
 begin;
 
 alter table faculty_private.applications add column review_version bigint not null default 0;
+alter table faculty_private.history add column details jsonb;
 create table faculty_private.review_drafts (
   application_id uuid primary key references faculty_private.applications(id) on delete cascade,
   editor uuid not null references faculty_private.profiles(id),
@@ -94,7 +95,7 @@ begin
             order by h.id desc limit 1) as decision_by,
           coalesce((select jsonb_agg(to_jsonb(e) order by e.criterion) from faculty_private.evidence e
             where e.application_id = d.id),'[]'::jsonb) as evidence,
-          coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'created_at',h.created_at) order by h.id)
+          coalesce((select jsonb_agg(jsonb_build_object('action',h.action,'created_at',h.created_at,'previous_decision_ref',h.details->>'decision_ref') order by h.id)
             from faculty_private.history h where h.application_id = d.id),'[]'::jsonb) as history
         from faculty_private.applications d join faculty_private.profiles u on u.id = d.owner_id
         left join faculty_private.profiles reviewer on reviewer.id = d.reviewer
@@ -211,6 +212,22 @@ begin
   elsif op = 'claim' and actor.role = 'expert' and cardinality(a.experts) = 0
     and a.status in ('submitted','reviewed') then
     update faculty_private.applications set experts = array[uid] where id = a.id;
+  elsif op = 'reopen_review' and actor.role = 'admin'
+    and a.status in ('approved','denied') and a.booked_at is null then
+    if length(note) not between 3 and 2000 then raise exception 'invalid_input'; end if;
+    insert into faculty_private.history(application_id,actor,action,details)
+    values(a.id,uid,op,jsonb_build_object('previous_status',a.status,'decision_ref',a.decision_ref,
+      'decision_note',a.decision_note,'reopen_reason',note,'reviewer',a.reviewer,'scores',a.scores,'total',a.total));
+    insert into faculty_private.review_drafts(application_id,editor,payload)
+    values(a.id,uid,jsonb_build_object('ref',coalesce(a.review_ref,''),'note',coalesce(a.review_note,''),
+      'scores',coalesce(a.scores,'{}'::jsonb),'breakdown',coalesce(a.breakdown->'values','{}'::jsonb),
+      'survey',coalesce((a.breakdown->>'survey')::boolean,true),'defense_bonus',coalesce(a.defense_bonus,0),
+      'award_bonus',coalesce(a.award_bonus,0)))
+    on conflict (application_id) do update set payload = excluded.payload, editor = excluded.editor, updated_at = now();
+    update faculty_private.applications set status = 'submitted', experts = array[]::uuid[], reviewer = null,
+      review_ref = null, review_note = null, scores = null, breakdown = null, defense_bonus = null, award_bonus = null,
+      total = null, decision_ref = null, decision_note = null, review_version = review_version + 1 where id = a.id;
+    return '{}'::jsonb;
   elsif op = 'release_review' and actor.role = 'admin' and a.status in ('submitted','reviewed') then
     update faculty_private.applications set experts = array[]::uuid[] where id = a.id;
   elsif op = 'assign' and actor.role = 'admin' and a.status in ('submitted','revision','reviewed') then
