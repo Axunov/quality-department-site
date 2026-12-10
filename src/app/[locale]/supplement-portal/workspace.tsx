@@ -29,7 +29,7 @@ type Application = {
   status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string; previous_decision_ref?: string | null }[];
   reviewer_name?: string | null; review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
   defense_bonus: number | null; award_bonus: number | null;
-  can_claim?: boolean; review_version?: number; review_draft?: ReviewDraft | null; can_finalize?: boolean; booked_at?: string | null; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
+  can_claim?: boolean; approved_summary?: boolean; review_version?: number; review_draft?: ReviewDraft | null; can_finalize?: boolean; booked_at?: string | null; decision_by?: string | null; decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
 type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
 type State = { registration_role?: StaffRole | null; staff_enrollments?: StaffEnrollment[]; profile: Profile | null; staff_email_confirmation_required?: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
@@ -399,6 +399,15 @@ function Dossier({ app, profile, people, locale, busy, run, upload, open, transa
   const editable = owner && (app.status === "draft" || app.status === "revision");
   const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
   const deciding = !owner && app.status === "reviewed" && app.can_finalize;
+  if (app.approved_summary) return <article className={styles.item}>
+    <h3>{app.name} · {app.academic_year}</h3>
+    <p className={styles.help}>{app.faculty} · {app.department} · {app.position}</p>
+    <div className={styles.stack}>
+      <p><span className={styles.status}>{c("approved")}</span></p>
+      {app.total !== null && <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>}
+      {app.decision_ref && <p>{t.decisionRef} · {app.decision_ref}</p>}
+    </div>
+  </article>;
   if (app.can_claim) return <article className={styles.workspaceEmpty}>
     <Inbox size={27} aria-hidden /><h3>{app.name}</h3>
     <p>{app.faculty} · {app.department} · {app.academic_year}</p>
