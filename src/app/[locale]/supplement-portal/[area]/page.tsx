@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
+import { portalText } from "@/lib/supplements/copy";
 import { portalAreas, portalPath, supplementLocale } from "@/lib/supplements/portal";
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
@@ -30,7 +30,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function CabinetPage(props: Props) {
   const { area, locale } = await cabinetParams(props);
   const t = portalText[locale];
-  const copy = getSupplementCopy(locale);
   const backend = supplementBackend();
   return <main className={`${styles.portalMain} ${styles.page}`}>
     <div className={styles.tools}>
@@ -46,7 +45,6 @@ export default async function CabinetPage(props: Props) {
       <p className={styles.notice} role="status">{t.unavailable}</p>
       <a className={`${styles.button} ${styles.primary}`} href={portalPath(locale, "demo")}>{facultyCopy[locale].demo}</a>
     </>}
-    {area === "registration" && <p className={styles.help}>{t.existing} <a className={styles.textLink} href={portalPath(locale, "teacher")}>{copy("signIn")}</a></p>}
     {area === "teacher" && <div className={styles.row}>
       <a className={styles.textLink} href={portalPath(locale, "registration")}>{t.registration}</a>
       <a className={styles.textLink} href={portalPath(locale, "documents")}>{facultyCopy[locale].rubric}</a>
