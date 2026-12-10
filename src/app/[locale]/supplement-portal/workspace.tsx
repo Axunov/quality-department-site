@@ -2,43 +2,38 @@
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { criterionLimit, degreeCap, estimate, supplementCriteria, type Degree, type EvidenceInput } from "@/lib/supplements/calculation";
+import { academicYear, allowedScoreChoices, evidenceUploads, facultyRubric, facultyBreakdown, maxFacultyScore, totalFacultyScore, type Scores } from "@/lib/supplements/faculty";
+import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { areaRole, portalAreas, portalPath, type PortalArea } from "@/lib/supplements/portal";
-import { documentText, getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
-import { criterionReference, detectEvidenceFile, documentAccept, documentKinds } from "@/lib/supplements/documents";
-import { CriterionChecklist } from "./document-checklist";
+import { getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
+import { detectEvidenceFile, documentAccept } from "@/lib/supplements/documents";
+import { CriterionChecklist, SectionCards } from "./document-checklist";
 import styles from "./supplements.module.css";
 
 type Copy = ReturnType<typeof getSupplementCopy>;
 type Role = "teacher" | "admin" | "expert" | "council" | "accountant";
 type Status = "draft" | "submitted" | "revision" | "reviewed" | "approved" | "denied";
 type Profile = { id: string; name: string; department: string; role: Role; active: boolean; email?: string };
-type Evidence = EvidenceInput & { id: string; result_date: string; registry_id: string | null; description: string; documents: string[]; checked: boolean; percent: number | null };
-type Schedule = { month: string; monthly: number; one_time: number; booked_at: string | null };
+type Evidence = { criterion: string; note: string; documents: string[] };
 type Application = {
-  id: string; owner_id: string; name: string; department: string; reporting_year: number; degree: Degree; degree_date: string;
-  title: "none" | "docent" | "professor"; status: Status; diploma: string | null; recommendation: string | null; recognition?: string | null; title_proof?: string | null;
-  evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[]; schedule: Schedule[];
-  commission_ref: string | null; review_note: string | null; recommended_monthly: number | null; recommended_once: number | null;
-  council_ref: string | null; order_ref: string | null; decision_note: string | null; approved_monthly: number | null; approved_once: number | null;
+  id: string; owner_id: string; name: string; department: string; faculty: string; position: string; academic_year: string;
+  status: Status; evidence: Evidence[]; experts: string[]; history: { action: string; created_at: string }[];
+  review_ref: string | null; review_note: string | null; scores: Scores | null; total: number | null;
+  defense_bonus: number | null; award_bonus: number | null;
+  decision_ref: string | null; decision_note: string | null; booked_ref: string | null;
 };
-type Payment = Schedule & { application_id: string; name: string; department: string; council_ref: string; order_ref: string; booked_ref: string | null };
+type Payment = Pick<Application, "id" | "name" | "department" | "academic_year" | "total" | "decision_ref" | "booked_ref">;
 type State = { profile: Profile | null; needs_mfa: boolean; people: Profile[]; applications: Application[]; payments: Payment[] };
 type Run = (command: string, data?: Record<string, unknown>) => Promise<void>;
 type Submit = (data: FormData) => void | Promise<void>;
 type Upload = (app: Application, files: File[]) => Promise<string[]>;
-const bucket = "supplement-documents";
-const failures: CopyKey[] = ["access_denied", "invalid_input", "ineligible", "invalid_evidence", "invalid_file", "missing_documents", "missing_registry", "missing_reference", "invalid_score", "invalid_period", "monthly_cap", "duplicate_result", "duplicate_year", "evidence_limit", "fileError", "authError"];
-const actions: Record<string, CopyKey> = { create:"create", add_evidence:"add_evidence", update_evidence:"update_evidence", remove_evidence:"remove_evidence", attach:"attach", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", profile_case:"profile_case" };
+const bucket = evidenceUploads;
+const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError"];
+const actions: Record<string, CopyKey> = { create:"create", evidence:"attach", remove_file:"remove_evidence", submit:"submitted", assign:"assign", review:"reviewed", revision:"revision", approve:"approved", deny:"denied", book:"booked", case_details:"profile_case" };
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
 const formatDate = (value: string, locale: SupplementLocale) =>
   new Intl.DateTimeFormat(dateLocale[locale], {dateStyle:"medium", timeZone:"Asia/Tashkent"}).format(new Date(value));
-const formatMonth = (value: string, locale: SupplementLocale) =>
-  new Intl.DateTimeFormat(dateLocale[locale], {month:"long", year:"numeric", timeZone:"UTC"}).format(new Date(value));
-const formatPercent = (value: number, locale: SupplementLocale) =>
-  new Intl.NumberFormat(dateLocale[locale], {style:"percent", maximumFractionDigits:2}).format(value / 100);
 const formString = (data: FormData, key: string) => String(data.get(key) ?? "");
-const monthDate = (data: FormData, key: string) => formString(data, key) ? formString(data, key) + "-01" : null;
 const handleForm = (submit: Submit) => (event: FormEvent<HTMLFormElement>) => {
   event.preventDefault();
   void submit(new FormData(event.currentTarget, event.nativeEvent instanceof SubmitEvent ? event.nativeEvent.submitter : undefined));
@@ -53,68 +48,11 @@ function Button({ children, primary, disabled, value, name, onClick, pressed }: 
   return <button type={onClick ? "button" : "submit"} name={name} value={value} aria-pressed={pressed}
     className={`${styles.button} ${primary ? styles.primary : ""}`} disabled={disabled} onClick={onClick}>{children}</button>;
 }
-function DegreeField({ t, value, onChange }: { t: Copy; value?: Degree; onChange?: (degree: Degree) => void }) {
-  return <Field label={t("degree")}><select name="degree" defaultValue={onChange ? undefined : value ?? ""} value={onChange ? value : undefined}
-    onChange={onChange ? event => onChange(event.target.value as Degree) : undefined} required>
-    {!onChange && <option value="">{t("select")}</option>}
-    <option value="phd">PhD</option><option value="dsc">DSc</option>
-  </select></Field>;
-}
-function CriterionField({ locale, value, onChange }: { locale: SupplementLocale; value: string; onChange: (id: string) => void }) {
-  const t = getSupplementCopy(locale);
-  return <Field label={t("criterion")}><select name="criterion" value={value} onChange={event => onChange(event.target.value)} required>
-    <option value="">{t("select")}</option>
-    {(["monthly", "one_time"] as const).map(kind => <optgroup key={kind} label={t(kind)}>
-      {supplementCriteria.filter(item => item.kind === kind).map(item =>
-        <option key={item.id} value={item.id}>{item.group.replace("-", " ")} · {item.label[locale]}</option>)}
-    </optgroup>)}
-  </select></Field>;
-}
-function AuthorsField({ t, criterion }: { t: Copy; criterion: string }) {
-  if (!supplementCriteria.find(item => item.id === criterion)?.shared) return null;
-  return <div><Field label={t("authors")}><input type="number" min={1} max={10000} name="authors" defaultValue={1} required /></Field>
-    {criterion.startsWith("9-k") && <p className={styles.help}>{t("authorHelp")}</p>}</div>;
-}
-function Metrics({ locale, monthly, once, combined }: { locale: SupplementLocale; monthly: number; once: number; combined?: number }) {
-  const t = getSupplementCopy(locale);
-  const values: [CopyKey, number][] = [["monthly", monthly], ["one_time", once]];
-  if (combined !== undefined) values.push(["combined", combined]);
-  return <div className={styles.metrics} aria-live="polite">{values.map(([label, rate]) =>
-    <div key={label} className={styles.metric}><strong>{formatPercent(rate, locale)}</strong><span>{t(label)}</span></div>)}</div>;
-}
-export function Calculator({ locale }: { locale: SupplementLocale }) {
-  const t = getSupplementCopy(locale);
-  const [degree, setDegree] = useState<Degree>("phd");
-  const [criterion, setCriterion] = useState("");
-  const [results, setResults] = useState<(EvidenceInput & { id: string })[]>([]);
-  const rates = estimate(degree, results);
-  return <section className={styles.panel} id="supplement-calculator">
-    <h2>{t("example")}</h2><p className={styles.help}>{t("estimateHelp")}</p>
-    <div className={styles.stack}>
-      <Metrics locale={locale} monthly={rates.monthly} once={rates.oneTime} combined={rates.combined} />
-      <form className={styles.stack} onSubmit={handleForm(data => {
-        setResults(previous => [...previous, { id: crypto.randomUUID(), criterion, authors: Number(data.get("authors") ?? 1) }]);
-        setCriterion("");
-      })}>
-        <div className={styles.grid}><DegreeField t={t} value={degree} onChange={setDegree} />
-          <CriterionField locale={locale} value={criterion} onChange={setCriterion} />
-          <AuthorsField key={criterion} t={t} criterion={criterion} />
-        </div>
-        <Button disabled={!criterion}>{t("add")}</Button>
-      </form>
-      {results.length > 0 && <ul className={styles.list}>{results.map(item => <li key={item.id} className={`${styles.item} ${styles.row}`}>
-        <span>{supplementCriteria.find(rule => rule.id === item.criterion)?.label[locale]} · {formatPercent(criterionLimit(item.criterion, item.authors), locale)}</span>
-        <Button onClick={() => setResults(previous => previous.filter(result => result.id !== item.id))}>{t("remove")}</Button>
-      </li>)}</ul>}
-    </div>
-  </section>;
-}
-
 export function Workspace({ locale, url, publishableKey, area }: { locale: SupplementLocale; url: string; publishableKey: string; area: PortalArea }) {
   const t = getSupplementCopy(locale);
   const copy = portalText[locale];
   const client = useMemo(() => createClient(url, publishableKey, {
-    auth: { storageKey: "okko-supplements-auth", flowType: "implicit" },
+    auth: { storageKey: "okko-faculty-evaluation-auth", flowType: "implicit" },
   }), [url, publishableKey]);
   const [identity, setIdentity] = useState<string | null | undefined>(undefined);
   const [state, setState] = useState<State | null>(null);
@@ -127,7 +65,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   const actionLock = useRef(false);
 
   const rpc = useCallback(async (op: string, p: Record<string, unknown> = {}) => {
-    const { data, error } = await client.rpc("scientific_supplements", { op, p });
+    const { data, error } = await client.rpc("faculty_evaluation", { op, p });
     if (error) throw new Error(error.message);
     return data;
   }, [client]);
@@ -209,7 +147,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   const authResult = async (response: Promise<{ error: unknown }>) => {
     if ((await response).error) throw new Error("authError");
   };
-  const status = error ? <p className={styles.error} role="alert">{t(error)}</p>
+  const status = error ? <p className={styles.error} role="alert">{error === "missing_documents" ? facultyCopy[locale].noEvidence : t(error)}</p>
     : notice ? <p className={styles.notice} role="status">{t(notice)}</p> : null;
   const ownArea = state?.profile && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === state.profile?.role);
   const wrongArea = role !== "teacher" && state?.profile?.active && state.profile.role !== role;
@@ -257,7 +195,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
           {!applications.length && <p className={styles.help}>{t("noCases")}</p>}
           {applications.map(item => <button type="button" key={item.id} className={`${styles.button} ${styles.caseButton}`}
             aria-pressed={selected === item.id} onClick={() => setSelected(item.id)}>
-            {item.reporting_year} · {item.degree.toUpperCase()} · {t(item.status)}{item.owner_id !== profile.id && <><br />{item.name}</>}
+            {item.academic_year} · {t(item.status)}{item.owner_id !== profile.id && <><br />{item.name}</>}
           </button>)}
         </div>
         <div>
@@ -351,243 +289,6 @@ function StaffVerification({ client, t, busy, work, finish }: {
   </div>;
 }
 
-function DegreeDetails({ t, app }: { t: Copy; app?: Application }) {
-  return <div className={styles.grid}>
-    <DegreeField t={t} value={app?.degree} />
-    <Field label={t("degreeDate")}><input name="date" type="date" defaultValue={app?.degree_date} required /></Field>
-    <Field label={t("title")}><select name="title" defaultValue={app?.title ?? "none"}>
-      {(["none", "docent", "professor"] as const).map(title => <option key={title} value={title}>{t(title)}</option>)}
-    </select></Field>
-  </div>;
-}
-
-function NewApplication({ locale, run, busy }: { locale: SupplementLocale; run: Run; busy: boolean }) {
-  const t = getSupplementCopy(locale);
-  const year = Number(new Intl.DateTimeFormat("en", {timeZone:"Asia/Tashkent", year:"numeric"}).format(new Date()));
-  return <form className={styles.stack} onSubmit={handleForm(data => run("create", {
-    degree: data.get("degree"), date: data.get("date"), title: data.get("title"), year: data.get("year"),
-    main_job: data.has("main"), doctorate: !data.has("notDoctorate"),
-  }))}>
-    <h3>{t("newCase")}</h3>
-    <Field label={t("year")}><input name="year" type="number" min={2020} max={year} defaultValue={year} required /></Field>
-    <DegreeDetails t={t} />
-    <label className={styles.check}><input name="main" type="checkbox" required />{t("mainJob")}</label>
-    <label className={styles.check}><input name="notDoctorate" type="checkbox" required />{t("doctorate")}</label>
-    <Button primary disabled={busy}>{t("save")}</Button>
-  </form>;
-}
-
-function Dossier({ app, profile, people, locale, busy, run, upload, open, transact }: {
-  app: Application; profile: Profile; people: Profile[]; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
-  open: (path: string) => Promise<void>;
-  transact: (op: string, build: () => Promise<Record<string, unknown>>) => Promise<void>;
-}) {
-  const t = getSupplementCopy(locale);
-  const docs = documentText[locale];
-  const owner = profile.id === app.owner_id;
-  const editable = owner && (app.status === "draft" || app.status === "revision");
-  const reviewing = !owner && profile.role === "expert" && app.experts.includes(profile.id) && app.status === "submitted";
-  const deciding = !owner && profile.role === "council" && app.status === "reviewed";
-  const estimated = estimate(app.degree, app.evidence);
-  const missingRegistry = app.evidence.filter(item => !item.registry_id).length;
-  const complete = Boolean(app.diploma && app.recommendation && app.evidence.length && !missingRegistry);
-  const roles = people.filter(person => person.role === "expert" && person.active && person.id !== app.owner_id);
-
-  return <article className={styles.item}>
-    <h3>{app.reporting_year} · {app.name}</h3>
-    <p className={styles.help}>{app.department} · {app.degree.toUpperCase()} · {formatDate(app.degree_date, locale)} · {t(app.title)}</p>
-    <p><span className={styles.status}>{t(app.status)}</span></p>
-    <div className={styles.stack}>
-      <div><h3>{t("example")}</h3><Metrics locale={locale} monthly={estimated.monthly} once={estimated.oneTime} combined={estimated.combined} /></div>
-      {app.review_note && <div className={styles.notice}>{app.review_note}{app.commission_ref && <p>{t("commissionRef")} · {app.commission_ref}</p>}</div>}
-      {app.recommended_monthly !== null && app.recommended_once !== null && <div>
-        <h3>{t("recommendationRate")}</h3><Metrics locale={locale} monthly={app.recommended_monthly} once={app.recommended_once} />
-      </div>}
-      {app.approved_monthly !== null && app.approved_once !== null && <div>
-        <h3>{t("decisionRate")}</h3><Metrics locale={locale} monthly={app.approved_monthly} once={app.approved_once} />
-        <p>{app.council_ref}{app.order_ref && <> · {t("order")} · {app.order_ref}</>}</p><p>{app.decision_note}</p>
-        {!!app.schedule.length && <ScheduleTable locale={locale} rows={app.schedule} />}
-      </div>}
-      {editable && <details className={styles.item}><summary>{t("degree")}</summary>
-        <form className={styles.stack} onSubmit={handleForm(data => run("profile_case", {
-          id: app.id, degree: data.get("degree"), date: data.get("date"), title: data.get("title"),
-        }))}>
-          <DegreeDetails t={t} app={app} /><Button disabled={busy}>{t("save")}</Button>
-        </form>
-      </details>}
-      <section className={styles.stack}>
-        <h3>{docs.base}</h3>
-        <div className={styles.grid}>{documentKinds.filter(kind => kind !== "title_proof" || app.title !== "none").map(kind => {
-          const path = app[kind];
-          const required = kind === "diploma" || kind === "recommendation";
-          return <div className={styles.item} key={kind}>
-            <h3>{docs[kind]}</h3>
-            <p className={styles.help}>{docs[`${kind}Help`]}</p>
-            <p><span className={styles.status}>{path ? docs.attached : required ? docs.missing : docs.optional}</span></p>
-            {path && <Button disabled={busy} onClick={() => void open(path)}>{docs.openFile}</Button>}
-            {editable && <form key={path ?? kind} className={styles.stack} onSubmit={handleForm(data => transact("attach", async () => {
-              const [file] = await upload(app, data.getAll("file").filter((entry): entry is File => entry instanceof File && entry.size > 0));
-              return { id: app.id, kind, file };
-            }))}>
-              <Field label={docs.uploadFile}><input name="file" type="file" accept={documentAccept} required /></Field>
-              <p className={styles.help}>{docs.baseFileHelp}</p>
-              <Button disabled={busy}>{t("save")}</Button>
-            </form>}
-          </div>;
-        })}</div>
-      </section>
-      <section className={styles.stack}>
-        <h3>{t("evidence")}</h3>
-        {app.evidence.map(item => <EvidenceCard key={item.id} item={item} locale={locale} busy={busy} open={open}
-          remove={editable ? () => void run("remove_evidence", { id:app.id, line:item.id }) : undefined}
-          edit={editable ? data => transact("update_evidence", async () => {
-            const chosen = data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
-            if (item.documents.length + chosen.length > 5) throw new Error("fileError");
-            return { id:app.id, line:item.id, registry_id:data.get("registry_id"), files:chosen.length ? await upload(app, chosen) : [] };
-          }) : undefined} />)}
-        {editable && <CriterionChecklist locale={locale} results={app.evidence} renderForm={criterion =>
-          <form key={criterion + app.evidence.length} className={styles.stack} onSubmit={handleForm(data =>
-            transact("add_evidence", async () => ({
-              id: app.id, criterion, date: data.get("date"), registry_id: data.get("registry_id"),
-              note: data.get("note"), authors: Number(data.get("authors") ?? 1),
-              files: await upload(app, data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0)),
-            })))}>
-            <div className={styles.grid}>
-              <Field label={t("resultDate")}><input name="date" type="date" min={app.degree_date > `${app.reporting_year}-01-01` ? app.degree_date : `${app.reporting_year}-01-01`}
-                max={`${app.reporting_year}-12-31`} required /></Field>
-              <AuthorsField key={criterion} t={t} criterion={criterion} />
-            </div>
-            <Field label={t("registry")}><input name="registry_id" minLength={2} maxLength={300} /></Field>
-            <p className={styles.help}>{docs.registryHelp}</p>
-            <Field label={t("descriptionField")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-            <Field label={docs.uploadFile}><input name="files" type="file" accept={documentAccept} multiple required /></Field>
-            <p className={styles.help}>{docs.fileHelp}</p>
-            <Button primary disabled={busy}>{t("save")}</Button>
-          </form>
-        } />}
-      </section>
-      {editable && <section className={styles.item}>
-        <h3>{docs.checkBefore}</h3>
-        <p className={styles.help}>{docs.submitHelp}</p>
-        <ul className={styles.stack}>
-          <li>{docs.diploma} · {app.diploma ? docs.attached : docs.missing}</li>
-          <li>{docs.recommendation} · {app.recommendation ? docs.attached : docs.missing}</li>
-          <li>{t("evidence")} · {app.evidence.length}</li>
-          {missingRegistry > 0 && <li>{t("missing_registry")} ({missingRegistry})</li>}
-        </ul>
-        <div className={styles.stack}>
-          <Button primary disabled={busy || !complete} onClick={() => void run("submit", { id:app.id })}>{t("submit")}</Button>
-        </div>
-      </section>}
-      {!owner && profile.role === "admin" && (app.status === "submitted" || app.status === "revision") &&
-        <form className={styles.stack} onSubmit={handleForm(data => run("assign", { id:app.id, experts:data.getAll("expert") }))}>
-          <h3>{t("assign")}</h3>
-          {!roles.length && <p className={styles.help}>{t("noExperts")}</p>}
-          {roles.map(person => <label key={person.id} className={styles.check}>
-            <input name="expert" type="checkbox" value={person.id} defaultChecked={app.experts.includes(person.id)} />{person.name}
-          </label>)}
-          {!!roles.length && <Button disabled={busy}>{t("save")}</Button>}
-        </form>}
-      {reviewing && <Review app={app} locale={locale} busy={busy} run={run} />}
-      {deciding && <Decision app={app} locale={locale} busy={busy} run={run} />}
-      <details className={styles.item}><summary>{t("history")}</summary>
-        <ol className={styles.stack}>{app.history.map((entry, index) => <li key={entry.created_at + index}>
-          {formatDate(entry.created_at, locale)} · {actions[entry.action] ? t(actions[entry.action]) : entry.action}
-        </li>)}</ol>
-      </details>
-    </div>
-  </article>;
-}
-
-function EvidenceCard({ item, locale, busy, open, remove, edit }: {
-  item: Evidence; locale: SupplementLocale; busy: boolean; open:(path: string) => Promise<void>; remove?: () => void; edit?: Submit;
-}) {
-  const t = getSupplementCopy(locale);
-  const rule = supplementCriteria.find(criterion => criterion.id === item.criterion);
-  const docs = documentText[locale];
-  return <div className={styles.item}>
-    <strong>{item.description}</strong>
-    <p className={styles.help}>{rule && `${criterionReference(rule.id, rule.group)} · ${rule.label[locale]}`} · {formatDate(item.result_date, locale)} · {item.registry_id || docs.registryPending}</p>
-    <p className={styles.help}>{t("perResult")} · {formatPercent(criterionLimit(item.criterion, item.authors), locale)}
-      {item.percent !== null && <> · {t("percent")} · {formatPercent(item.percent, locale)}</>}</p>
-    <p className={styles.row}>{item.documents.map((path, index) =>
-      <Button key={path} disabled={busy} onClick={() => void open(path)}>{docs.openFile} {index + 1}</Button>)}
-      {remove && <Button disabled={busy} onClick={remove}>{t("remove")}</Button>}
-    </p>
-    {edit && <details className={styles.stack}>
-      <summary>{docs.editResult}</summary>
-      <form key={item.documents.length + ":" + item.registry_id} className={styles.stack} onSubmit={handleForm(edit)}>
-        <Field label={t("registry")}><input name="registry_id" minLength={2} maxLength={300} defaultValue={item.registry_id ?? ""} /></Field>
-        {item.documents.length < 5 && <Field label={docs.uploadFile}><input name="files" type="file" accept={documentAccept} multiple /></Field>}
-        <Button disabled={busy}>{t("save")}</Button>
-      </form>
-    </details>}
-  </div>;
-}
-
-function Review({ app, locale, busy, run }: { app: Application; locale: SupplementLocale; busy: boolean; run: Run }) {
-  const t = getSupplementCopy(locale);
-  return <form className={styles.stack} onSubmit={handleForm(data => {
-    const id = app.id;
-    const note = data.get("note");
-    if (data.get("action") === "revision") return run("revision", { id, note });
-    const scores = Object.fromEntries(app.evidence.map(item => [item.id, {
-      checked: data.has("verified-" + item.id), percent: Number(data.get("rate-" + item.id) ?? 0),
-    }]));
-    return run("review", { id, note, ref:data.get("ref"), scores });
-  })}>
-    <h3>{t("expert")}</h3>
-    {app.evidence.map(item => {
-      const rule = supplementCriteria.find(criterion => criterion.id === item.criterion);
-      return <div className={`${styles.item} ${styles.stack}`} key={item.id}>
-        <strong>{item.description} · {item.registry_id}</strong>
-        <label className={styles.check}><input name={"verified-" + item.id} type="checkbox" />{t("confirmed")}</label>
-        <Field label={t("percent")}><input name={"rate-" + item.id} type="number" min={0} max={criterionLimit(item.criterion, item.authors)}
-          step={rule?.fixed ? rule.limit : "0.01"} defaultValue={0} /></Field>
-      </div>;
-    })}
-    <Field label={t("commissionRef")}><input name="ref" maxLength={180} /></Field>
-    <Field label={t("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-    <div className={styles.row}>
-      <Button primary name="action" value="review" disabled={busy}>{t("conclude")}</Button>
-      <Button name="action" value="revision" disabled={busy}>{t("returnCase")}</Button>
-    </div>
-  </form>;
-}
-
-function Decision({ app, locale, busy, run }: { app: Application; locale: SupplementLocale; busy: boolean; run: Run }) {
-  const t = getSupplementCopy(locale);
-  const [monthly, setMonthly] = useState(app.recommended_monthly ?? 0);
-  const [once, setOnce] = useState(app.recommended_once ?? 0);
-  return <form className={styles.stack} onSubmit={handleForm(data => {
-    const common = { id:app.id, ref:data.get("ref"), note:data.get("note") };
-    if (data.get("action") === "deny") return run("deny", common);
-    return run("approve", { ...common, monthly, one_time:once, start:monthDate(data,"start"),
-      months:Number(data.get("months") ?? 0), once_month:monthDate(data,"once_month"), order:data.get("order") });
-  })}>
-    <h3>{t("council")}</h3>
-    <div className={styles.grid}>
-      <Field label={t("councilRef")}><input name="ref" minLength={2} maxLength={180} required /></Field>
-      <Field label={t("order")}><input name="order" maxLength={180} /></Field>
-      <Field label={t("monthly") + " (%)"}><input type="number" value={monthly} min={0} max={app.recommended_monthly ?? 0} step="0.01"
-        onChange={event => setMonthly(event.target.valueAsNumber || 0)} /></Field>
-      <Field label={t("one_time") + " (%)"}><input type="number" value={once} min={0} max={app.recommended_once ?? 0} step="0.01"
-        onChange={event => setOnce(event.target.valueAsNumber || 0)} /></Field>
-      {monthly > 0 && <>
-        <Field label={t("begins")}><input type="month" name="start" /></Field>
-        <Field label={t("months")}><input type="number" name="months" min={1} max={12} defaultValue={12} /></Field>
-      </>}
-      {once > 0 && <Field label={t("onceMonth")}><input type="month" name="once_month" /></Field>}
-    </div>
-    {monthly + once > degreeCap[app.degree] && <p className={styles.help}>{t("estimateHelp")}</p>}
-    <Field label={t("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-    <div className={styles.row}>
-      <Button primary name="action" value="approve" disabled={busy || monthly + once === 0}>{t("approve")}</Button>
-      <Button name="action" value="deny" disabled={busy}>{t("deny")}</Button>
-    </div>
-  </form>;
-}
-
 function People({ locale, users, run, busy }: { locale: SupplementLocale; users: Profile[]; run: Run; busy: boolean }) {
   const t = getSupplementCopy(locale);
   return <details className={`${styles.item} ${styles.stack}`}><summary>{t("staff")} · {users.length}</summary>
@@ -605,50 +306,208 @@ function People({ locale, users, run, busy }: { locale: SupplementLocale; users:
   </details>;
 }
 
-function ScheduleTable({ locale, rows }: { locale: SupplementLocale; rows: Schedule[] }) {
+
+function CaseFields({ locale, app }: { locale: SupplementLocale; app?: Application }) {
+  const t = facultyCopy[locale];
+  return <div className={styles.grid}>
+    <Field label={t.faculty}><input name="faculty" defaultValue={app?.faculty} minLength={2} maxLength={160} required /></Field>
+    <Field label={t.position}><input name="position" defaultValue={app?.position} minLength={2} maxLength={160} required /></Field>
+  </div>;
+}
+
+function NewApplication({ locale, run, busy }: { locale: SupplementLocale; run: Run; busy: boolean }) {
   const t = getSupplementCopy(locale);
-  return <div className={styles.table}><table><thead><tr>
-    <th scope="col">{t("month")}</th><th scope="col">{t("monthly")}</th><th scope="col">{t("one_time")}</th><th scope="col">{t("booked")}</th>
-  </tr></thead><tbody>{rows.map(row => <tr key={row.month}>
-    <td>{formatMonth(row.month,locale)}</td><td>{formatPercent(row.monthly,locale)}</td>
-    <td>{formatPercent(row.one_time,locale)}</td><td>{row.booked_at ? formatDate(row.booked_at,locale) : "—"}</td>
-  </tr>)}</tbody></table></div>;
+  return <form className={styles.stack} onSubmit={handleForm(data => run("create", {
+    faculty:data.get("faculty"), position:data.get("position"),
+  }))}>
+    <h3>{t("newCase")} · {academicYear}</h3>
+    <CaseFields locale={locale} />
+    <Button primary disabled={busy}>{t("save")}</Button>
+  </form>;
+}
+
+function Dossier({ app, profile, people, locale, busy, run, upload, open, transact }: {
+  app: Application; profile: Profile; people: Profile[]; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
+  open: (path: string) => Promise<void>;
+  transact: (op: string, build: () => Promise<Record<string, unknown>>) => Promise<void>;
+}) {
+  const c = getSupplementCopy(locale);
+  const t = facultyCopy[locale];
+  const owner = app.owner_id === profile.id;
+  const editable = owner && (app.status === "draft" || app.status === "revision");
+  const reviewing = !owner && profile.role === "expert" && app.status === "submitted";
+  const deciding = !owner && profile.role === "council" && app.status === "reviewed";
+  const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
+  return <article className={styles.item}>
+    <h3>{app.name} · {app.academic_year}</h3>
+    <p className={styles.help}>{app.faculty} · {app.department} · {app.position}</p>
+    <p><span className={styles.status}>{c(app.status)}</span></p>
+    <div className={styles.stack}>
+      {app.review_note && <p className={styles.notice}>{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
+      {app.decision_ref && <p className={styles.notice}><strong>{app.decision_ref} · </strong>{app.decision_note}</p>}
+      {app.scores && <>
+        <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>
+        <SectionCards locale={locale} scores={app.scores} />
+        {!!app.defense_bonus && <p>{t.defense}</p>}{!!app.award_bonus && <p>{t.award}</p>}
+      </>}
+      {editable && <>
+        <details className={styles.item}><summary>{t.faculty} · {t.position}</summary>
+          <form className={styles.stack} onSubmit={handleForm(data => run("case_details", {
+            id:app.id,faculty:data.get("faculty"),position:data.get("position"),
+          }))}>
+            <CaseFields locale={locale} app={app} /><Button disabled={busy}>{c("save")}</Button>
+          </form>
+        </details>
+        <p className={styles.help}>{t.drafts}</p>
+      </>}
+      <CriterionChecklist locale={locale} renderItem={item => {
+        const saved = evidence.get(item.id);
+        return <>
+          {app.scores && <p><strong>{app.scores[item.id]} / {item.max}</strong></p>}
+          {saved?.note && <p className={styles.criterionDetail}>{saved.note}</p>}
+          {!!saved?.documents.length && <div className={styles.row}>{saved.documents.map((path,index) =>
+            <span className={styles.row} key={path}>
+              <Button disabled={busy} onClick={() => void open(path)}>{t.openFile} {index+1}</Button>
+              {editable && <Button disabled={busy} onClick={() => void run("remove_file",{id:app.id,criterion:item.id,file:path})}>{t.removeFile} {index+1}</Button>}
+            </span>)}</div>}
+          {editable && <details><summary>{saved ? t.saved : t.file}</summary>
+            <form key={saved?.documents.join(",")} className={styles.stack} onSubmit={handleForm(data => transact("evidence", async () => {
+              const files = data.getAll("files").filter((entry): entry is File => entry instanceof File && entry.size > 0);
+              if (files.length + (saved?.documents.length ?? 0) > 5) throw new Error("fileError");
+              return { id:app.id,criterion:item.id,note:data.get("note"),files:files.length ? await upload(app,files) : [] };
+            }))}>
+              <Field label={t.evidence}><textarea name="note" maxLength={3000} defaultValue={saved?.note} /></Field>
+              {(saved?.documents.length ?? 0) < 5 && <Field label={t.file}><input type="file" name="files" accept={documentAccept} multiple /></Field>}
+              <p className={styles.help}>{t.formats}</p><Button disabled={busy}>{c("save")}</Button>
+            </form>
+          </details>}
+        </>;
+      }} />
+      {editable && <>
+        {!app.evidence.length && <p className={styles.help}>{t.noEvidence}</p>}
+        <Button primary disabled={busy || !app.evidence.length} onClick={() => void run("submit",{id:app.id})}>{c("submit")}</Button>
+      </>}
+      {!owner && profile.role === "admin" && ["submitted","revision"].includes(app.status) && <form className={styles.stack}
+        onSubmit={handleForm(data => run("assign",{id:app.id,experts:data.getAll("expert")}))}>
+        <h3>{c("assign")}</h3>
+        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className={styles.check}>
+          <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
+        </label>)}
+        <Button disabled={busy}>{c("save")}</Button>
+      </form>}
+      {reviewing && <Review app={app} locale={locale} run={run} busy={busy} />}
+      {deciding && <form className={styles.stack} onSubmit={handleForm(data =>
+        run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:data.get("ref"),note:data.get("note")}))}>
+        <Field label={c("councilRef")}><input name="ref" minLength={2} maxLength={180} required /></Field>
+        <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+        <div className={styles.row}>
+          <Button primary name="action" value="approve" disabled={busy}>{t.approve}</Button>
+          <Button name="action" value="deny" disabled={busy}>{t.deny}</Button>
+        </div>
+      </form>}
+      <details className={styles.item}><summary>{c("history")}</summary>
+        <ol className={styles.stack}>{app.history.map((entry,index) => <li key={index}>
+          {formatDate(entry.created_at,locale)} · {actions[entry.action] ? c(actions[entry.action]) : entry.action}
+        </li>)}</ol>
+      </details>
+    </div>
+  </article>;
+}
+
+function Review({ app, locale, run, busy }: { app: Application; locale: SupplementLocale; run: Run; busy: boolean }) {
+  const t = facultyCopy[locale];
+  const c = getSupplementCopy(locale);
+  const [scores,setScores] = useState<Scores>({});
+  const [defense,setDefense] = useState(false);
+  const [award,setAward] = useState(false);
+  const [parts,setParts] = useState<Scores>({});
+  const [useSurvey,setUseSurvey] = useState(true);
+  const sum = (keys: readonly {id: string}[]) =>
+    Math.round(keys.reduce((total,part) => total+(parts[part.id] ?? 0),0)*100)/100;
+  const totals = {...scores, "1.2":useSurvey ? sum(facultyBreakdown.teaching_survey) : parts.register ?? 0,
+    "3":sum(facultyBreakdown.outreach),"7":sum(facultyBreakdown.publications)};
+  const total = totalFacultyScore(totals,defense,award);
+  const changePart = (id: string, value: string) => setParts(previous => ({...previous,[id]:Number(value)}));
+  const evidence = new Set(app.evidence.map(entry => entry.criterion));
+  return <form className={styles.stack} onSubmit={handleForm(data => {
+    const info = { id:app.id,ref:data.get("ref"),note:data.get("note") };
+    return data.get("action") === "revision" ? run("revision",info) : run("review",{
+      ...info,scores:Object.fromEntries(facultyRubric.map(item => [item.id,totals[item.id as keyof typeof totals] ?? 0])),
+      breakdown:parts, survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
+    });
+  })}>
+    <h3>{t.conclusion}</h3>
+    <div className={styles.grid}>{facultyRubric.map(item => {
+      const supported = evidence.has(item.id);
+      const breakdown = item.id === "1.2" ? facultyBreakdown.teaching_survey
+        : item.id === "3" ? facultyBreakdown.outreach : item.id === "7" ? facultyBreakdown.publications : null;
+      if (breakdown) return <fieldset key={item.id} className={styles.item}>
+        <legend>{item.id} · {item.title[locale]}</legend>
+        {item.id === "1.2" && <Field label={item.title[locale]}><select value={useSurvey ? "yes" : "no"}
+          disabled={!supported} onChange={e => setUseSurvey(e.target.value === "yes")}>
+          <option value="yes">{t.surveyYes}</option><option value="no">{t.surveyNo}</option>
+        </select></Field>}
+        {item.id === "1.2" && !useSurvey ? <Field label={t.score}>
+          <select value={parts.register ?? 0} disabled={!supported} onChange={e => changePart("register",e.target.value)}>
+            {[0,2,5,7].map(n => <option key={n}>{n}</option>)}
+          </select>
+        </Field> : breakdown.map(part => <Field key={part.id} label={part.label[locale]}>
+          {item.id === "3" ? <select value={parts[part.id] ?? 0} disabled={!supported} onChange={e => changePart(part.id,e.target.value)}>
+            <option>0</option><option>{part.max}</option>
+          </select> : <input type="number" min={0} max={part.max} step="0.01" value={parts[part.id] ?? 0}
+            disabled={!supported} onChange={e => changePart(part.id,e.target.value)} />}
+        </Field>)}
+      </fieldset>;
+      const choices = allowedScoreChoices[item.id];
+      const update = (value: string) => setScores(previous => ({...previous,[item.id]:Number(value)}));
+      return <Field key={item.id} label={`${item.id} · ${item.title[locale]}`}>
+        {choices ? <select value={scores[item.id] ?? 0} disabled={!evidence.has(item.id)} onChange={e => update(e.target.value)}>
+          {choices.map(score => <option key={score}>{score}</option>)}
+        </select> : <input type="number" min={0} max={item.max} step="0.01" disabled={!evidence.has(item.id)}
+          value={scores[item.id] ?? 0} onChange={e => update(e.target.value)} />}
+      </Field>;
+    })}</div>
+    <label className={styles.check}><input type="checkbox" checked={defense} disabled={!evidence.has("10")} onChange={e => setDefense(e.target.checked)} />{t.defense}</label>
+    <label className={styles.check}><input type="checkbox" checked={award} disabled={!evidence.has("15")} onChange={e => setAward(e.target.checked)} />{t.award}</label>
+    <p className={styles.notice} role="status">{t.total} · {total} / {maxFacultyScore}</p>
+    <Field label={t.ref}><input name="ref" maxLength={180} /></Field>
+    <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
+    <div className={styles.row}>
+      <Button primary name="action" value="review" disabled={busy}>{t.conclusion}</Button>
+      <Button name="action" value="revision" disabled={busy}>{c("returnCase")}</Button>
+    </div>
+  </form>;
 }
 
 function Accounting({ payments, locale, busy, run }: { payments: Payment[]; locale: SupplementLocale; busy: boolean; run: Run }) {
-  const t = getSupplementCopy(locale);
-  const [month, setMonth] = useState("");
-  const months = [...new Set(payments.map(row => row.month))];
-  const filtered = payments.filter(row => !month || row.month === month);
-  const headers = ["fullName","department","month","monthly","one_time","councilRef","order","payrollRef"] as const;
-  function exportCsv() {
-    const cell = (value: string | number) => {
-      const text = String(value);
-      return '"' + (/^[\s]*[=+\-@]|^[\t\r\n]/.test(text) ? "'" : "") + text.replaceAll('"', '""') + '"';
-    };
-    const rows = [headers.map(t), ...filtered.map(row => [row.name, row.department, row.month, row.monthly, row.one_time, row.council_ref, row.order_ref, row.booked_ref ?? ""])];
-    const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map(row => row.map(cell).join(",")).join("\r\n")], { type:"text/csv;charset=utf-8" }));
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = `supplements-${month ? month.slice(0,7) : "register"}.csv`;
-    anchor.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const c = getSupplementCopy(locale);
+  const t = facultyCopy[locale];
+  function download() {
+    const rows = [[c("fullName"),c("department"),c("year"),t.total,c("councilRef"),t.receipt],
+      ...payments.map(row => [row.name,row.department,row.academic_year,row.total,row.decision_ref,row.booked_ref])];
+    const csv = rows.map(row => row.map(value => {
+      const text = String(value ?? "");
+      return '"' + (/^\s*[=+\-@]|^[\t\r\n]/.test(text) ? "'" : "") + text.replaceAll('"','""') + '"';
+    }).join(",")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff",csv],{type:"text/csv;charset=utf-8"}));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "faculty-evaluation.csv";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url),1000);
   }
   return <section className={styles.stack}>
-    <h3>{t("payments")}</h3><p className={styles.help}>{t("payrollHelp")}</p>
-    <div className={styles.row}><Field label={t("month")}><select value={month} onChange={event => setMonth(event.target.value)}>
-      <option value="">{t("anyMonth")}</option>{months.map(date => <option key={date} value={date}>{formatMonth(date,locale)}</option>)}
-    </select></Field><Button disabled={!filtered.length} onClick={exportCsv}>{t("export")}</Button></div>
-    {!filtered.length && <p className={styles.help}>{t("noPayments")}</p>}
-    {filtered.map(row => <div className={styles.item} key={row.application_id + row.month}>
-      <strong>{row.name} · {row.department}</strong>
-      <p>{formatMonth(row.month,locale)} · {t("monthly")} {formatPercent(row.monthly,locale)} · {t("one_time")} {formatPercent(row.one_time,locale)}</p>
-      <p className={styles.help}>{t("councilRef")} · {row.council_ref} · {t("order")} · {row.order_ref}</p>
-      {row.booked_at ? <p className={styles.status}>{t("booked")} · {row.booked_ref}</p>
-        : <form className={styles.row} onSubmit={handleForm(data => run("book", { id:row.application_id, month:row.month, ref:data.get("ref") }))}>
-          <Field label={t("payrollRef")}><input name="ref" minLength={2} maxLength={180} required /></Field>
-          <Button disabled={busy}>{t("book")}</Button>
-        </form>}
+    <h3>{t.report}</h3><p className={styles.help}>{t.reportInfo}</p>
+    <Button disabled={!payments.length} onClick={download}>{c("export")}</Button>
+    {!payments.length && <p className={styles.help}>{c("noCases")}</p>}
+    {payments.map(row => <div className={styles.item} key={row.id}>
+      <strong>{row.name} · {row.department} · {row.total} / {maxFacultyScore}</strong>
+      <p>{row.academic_year} · {row.decision_ref}</p>
+      {row.booked_ref ? <p>{t.received} · {row.booked_ref}</p> : <form className={styles.row}
+        onSubmit={handleForm(data => run("book",{id:row.id,ref:data.get("ref")}))}>
+        <Field label={t.receipt}><input name="ref" minLength={2} maxLength={180} required /></Field>
+        <Button disabled={busy}>{t.record}</Button>
+      </form>}
     </div>)}
   </section>;
 }
