@@ -1,9 +1,9 @@
+import { ArrowDown, ArrowUpRight, BookOpen, ClipboardList, GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
 import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
-import { academicYear, maxFacultyScore } from "@/lib/supplements/faculty";
+import { academicYear, facultyRubric, facultySections, maxFacultyScore, sectionMax } from "@/lib/supplements/faculty";
 import { portalPath, supplementLocale } from "@/lib/supplements/portal";
-import { SectionCards } from "./document-checklist";
 import { Languages, StaffCards } from "./portal-parts";
 import styles from "./supplements.module.css";
 
@@ -25,21 +25,27 @@ export default async function PortalHome({ params }: Props) {
   const c = getSupplementCopy(locale);
   return <main className={`${styles.portalMain} ${styles.page}`}>
     <div className={styles.tools}><Languages locale={locale} /></div>
-    <section className={styles.hero}>
-      <div>
-        <div className={styles.kicker}>{academicYear}</div>
+    <section className={styles.publicHero}>
+      <div className={styles.publicHeroIntro}>
+        <span className={styles.yearLabel}>{academicYear}</span>
         <h1>{t.heading}</h1>
         <p>{t.intro}</p>
         <div className={styles.heroLinks}>
-          <a href={portalPath(locale,"teacher")}>{c("signIn")}</a>
+          <a href={portalPath(locale,"teacher")}><GraduationCap size={18} aria-hidden />{p.teacher}</a>
           <a href={portalPath(locale,"registration")}>{p.registration}</a>
-          <a href={portalPath(locale,"documents")}>{t.rubric}</a>
-          <a href={portalPath(locale,"demo")}>{t.demo}</a>
+          <a href="#staff">{p.staff}<ArrowDown size={16} aria-hidden /></a>
         </div>
       </div>
-      <aside className={styles.heroRates} aria-label={t.total}><span>{maxFacultyScore} · {t.score}</span></aside>
+      <aside className={styles.rubricOverview} aria-label={t.total}>
+        <div className={styles.overviewHeading}><ClipboardList size={23} aria-hidden /><span>{t.rubric}</span></div>
+        <div className={styles.overviewScore}><strong>{maxFacultyScore}</strong><span>{t.score.toLocaleLowerCase(locale)}<br />{facultyRubric.length} {c("criteriaLabel")}</span></div>
+        <ul>{facultySections.map(section => <li key={section}><span>{t[section]}</span><strong>{sectionMax(section)}</strong></li>)}</ul>
+      </aside>
     </section>
-    <section className={styles.panel}><h2>{t.sections}</h2><SectionCards locale={locale} /></section>
+    <div className={styles.portalResources}>
+      <a href={portalPath(locale,"documents")}><BookOpen size={20} aria-hidden /><strong>{t.rubric}</strong><ArrowUpRight size={16} aria-hidden /></a>
+      <a href={portalPath(locale,"demo")}><ClipboardList size={20} aria-hidden /><strong>{t.demo}</strong><ArrowUpRight size={16} aria-hidden /></a>
+    </div>
     <StaffCards locale={locale} />
   </main>;
 }

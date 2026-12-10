@@ -1,4 +1,4 @@
-import { Building2, ClipboardCheck, GraduationCap, Landmark, ReceiptText, UserRoundCog, UserRoundPlus } from "lucide-react";
+import { ArrowUpRight, Building2, ClipboardCheck, GraduationCap, Landmark, ReceiptText, UserRoundCog, UserRoundPlus } from "lucide-react";
 import { portalText, type SupplementLocale } from "@/lib/supplements/copy";
 import { portalPath, type PortalArea } from "@/lib/supplements/portal";
 import styles from "./supplements.module.css";
@@ -27,7 +27,7 @@ export function StaffCards({ locale }: { locale: SupplementLocale }) {
           <span className={styles.cardIcon}><Icon size={22} aria-hidden /></span>
           <h3>{t[area]}</h3>
           <p>{t[`${area}Help`]}</p>
-          <span className={styles.cardAction}>{t.access}</span>
+          <span className={styles.cardAction}><ArrowUpRight size={16} aria-hidden /></span>
         </a>;
       })}
     </div>
