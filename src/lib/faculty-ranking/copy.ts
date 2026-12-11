@@ -2,7 +2,7 @@ export const rankingCopy = {
   ru: {
     title:"Рейтинг ППС", subtitle:"Внутренняя оценка деятельности преподавателей", home:"Сайт ОККО", language:"Язык",
     intro:"Утверждённые итоги по периодам и отдельный рабочий раздел для подготовки рейтинга.",
-    final:"Итоговый рейтинг", finalSignHelp:"Войдите с аккаунтом ОККО, чтобы открыть утверждённые результаты. Доступ назначает администратор рейтинга.",
+    final:"Итоговый рейтинг", staffWorkspace:"Рабочий кабинет",
     unpublishedHelp:"За выбранный период рейтинг ещё не опубликован. Утверждённые результаты появятся здесь после публикации администратором.",
     publicationDecision:"Решение о публикации",
     overview:"Рабочий реестр", method:"Методика", roster:"Состав ППС", access:"Доступ", period:"Период", newPeriod:"Создать период",
@@ -36,7 +36,7 @@ export const rankingCopy = {
   uz: {
     title:"Professor-oʻqituvchilar reytingi", subtitle:"Oʻqituvchilar faoliyatining ichki bahosi", home:"TSTB sayti", language:"Til",
     intro:"Davrlar boʻyicha tasdiqlangan natijalar va reytingni tayyorlash uchun alohida ish boʻlimi.",
-    final:"Yakuniy reyting", finalSignHelp:"Tasdiqlangan natijalarni koʻrish uchun TSTB hisobingiz bilan kiring. Kirish huquqini reyting administratori belgilaydi.",
+    final:"Yakuniy reyting", staffWorkspace:"Ishchi kabinet",
     unpublishedHelp:"Tanlangan davr reytingi hali eʼlon qilinmagan. Administrator eʼlon qilgach, tasdiqlangan natijalar shu yerda koʻrinadi.",
     publicationDecision:"Eʼlon qilish qarori",
     overview:"Ishchi reyestr", method:"Metodika", roster:"Oʻqituvchilar tarkibi", access:"Kirish huquqi", period:"Davr", newPeriod:"Davr yaratish",
@@ -70,7 +70,7 @@ export const rankingCopy = {
   en: {
     title:"Faculty ranking", subtitle:"Internal faculty performance assessment", home:"Quality Department site", language:"Language",
     intro:"Published results by period and a dedicated workspace for preparing the ranking.",
-    final:"Final ranking", finalSignHelp:"Sign in with your Quality Department account to see approved results. Access is assigned by the ranking administrator.",
+    final:"Final ranking", staffWorkspace:"Staff workspace",
     unpublishedHelp:"The ranking for this period has not been published yet. Approved results will appear here after publication.",
     publicationDecision:"Publication decision",
     overview:"Working register", method:"Methodology", roster:"Faculty roster", access:"Access", period:"Period", newPeriod:"Create period",
