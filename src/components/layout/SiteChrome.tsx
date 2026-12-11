@@ -8,7 +8,7 @@ export default function SiteChrome({ children }: { children: React.ReactNode }) 
   const pathname = usePathname();
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")
-    || pathname === "/supplement-portal" || pathname.startsWith("/supplement-portal/")) {
+    || pathname === "/faculty-ranking" || pathname === "/supplement-portal" || pathname.startsWith("/supplement-portal/")) {
     return <>{children}</>;
   }
 
