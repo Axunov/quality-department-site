@@ -79,7 +79,10 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
     if(!identity) return;
     const result=await rpc(op,{period:state?.period?.id,...payload});
     await refresh(identity,result?.period ?? state?.period?.id);
-    if(op==="publish"||op==="reopen") setTab(op==="publish"?"final":"overview");
+    if(op==="publish"||op==="reopen") {
+      setTab(op==="publish"?"final":"overview");
+      window.dispatchEvent(new Event("faculty-ranking-published"));
+    }
   },true);
   function signIn(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +99,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
     {notice&&<p className={styles.notice} role="status">{t.saved}</p>}
     {identity===undefined ? <p>{t.loading}</p> : !identity ?
       <section className={`${styles.panel} ${styles.signIn}`}>
-        <h2>{t.final}</h2><p>{t.finalSignHelp}</p>
+        <h2>{t.staffWorkspace}</h2><p>{t.signHelp}</p>
         <form className={styles.stack} onSubmit={signIn}>
           <Input label={t.email}><input name="email" type="email" autoComplete="username" required /></Input>
           <Input label={t.password}><input name="password" type="password" autoComplete="current-password" required /></Input>

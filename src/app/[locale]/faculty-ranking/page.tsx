@@ -3,6 +3,7 @@ import { ChartNoAxesCombined, ArrowUpRight } from "lucide-react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { supplementLocale } from "@/lib/supplements/portal";
 import { rankingBackend } from "@/lib/faculty-ranking/config";
+import { PublicRanking } from "./public-ranking";
 import { RankingWorkspace } from "./workspace";
 import styles from "./ranking.module.css";
 
@@ -25,7 +26,13 @@ export default async function FacultyRanking({params}: Props) {
     </header>
     <main className={styles.main}>
       <section className={styles.hero}><div><span>{t.subtitle}</span><h1>{t.title}</h1><p>{t.intro}</p></div><ChartNoAxesCombined size={120} strokeWidth={1} aria-hidden /></section>
-      {backend ? <RankingWorkspace locale={locale} {...backend} /> : <p className={styles.panel}>{t.unavailable}</p>}
+      {backend ? <>
+        <PublicRanking locale={locale} {...backend} />
+        <details className={styles.panel}>
+          <summary>{t.staffWorkspace}</summary>
+          <RankingWorkspace locale={locale} {...backend} />
+        </details>
+      </> : <p className={styles.panel}>{t.unavailable}</p>}
     </main>
   </div>;
 }
