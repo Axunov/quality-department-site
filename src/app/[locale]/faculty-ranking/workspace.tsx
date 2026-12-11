@@ -9,6 +9,7 @@ import type { SupplementLocale } from "@/lib/supplements/copy";
 import styles from "./ranking.module.css";
 
 type Copy = typeof rankingCopy[SupplementLocale];
+type Tab = "final" | "overview" | "method" | "roster" | "access";
 type Role = "admin" | "editor" | "viewer";
 type Period = {id:string; label:string; published_at:string|null; methodology_ref:string|null; publication_ref:string|null};
 type Criterion = {id:string; label:string; max_value:number; weight:number};
@@ -37,6 +38,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
   const [identity,setIdentity]=useState<string|null|undefined>();
   const currentIdentity=useRef<string|null|undefined>(undefined);
   const [state,setState]=useState<State|null>(null);
+  const [tab,setTab]=useState<Tab>("final");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -47,13 +49,17 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
     return data;
   },[client]);
   const refresh=useCallback(async (user:string,period?:string)=>{
-    const data=await rpc("state",period?{period}:{}) as State;
+    let data=await rpc("state",period?{period}:{}) as State;
+    if(!period && !data.period?.published_at) {
+      const latest=data.periods.find(item=>item.published_at);
+      if(latest) data=await rpc("state",{period:latest.id}) as State;
+    }
     if(currentIdentity.current===user) setState(data);
   },[rpc]);
   useEffect(()=>{
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       const user=session?.user.id??null;
-      if(currentIdentity.current!==user){setState(null);setError("");setNotice(false);}
+      if(currentIdentity.current!==user){setState(null);setError("");setNotice(false);setTab("final");}
       currentIdentity.current=user;
       setIdentity(user);
     });
@@ -73,6 +79,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
     if(!identity) return;
     const result=await rpc(op,{period:state?.period?.id,...payload});
     await refresh(identity,result?.period ?? state?.period?.id);
+    if(op==="publish"||op==="reopen") setTab(op==="publish"?"final":"overview");
   },true);
   function signIn(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -89,7 +96,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
     {notice&&<p className={styles.notice} role="status">{t.saved}</p>}
     {identity===undefined ? <p>{t.loading}</p> : !identity ?
       <section className={`${styles.panel} ${styles.signIn}`}>
-        <h2>{t.enter}</h2><p>{t.signHelp}</p>
+        <h2>{t.final}</h2><p>{t.finalSignHelp}</p>
         <form className={styles.stack} onSubmit={signIn}>
           <Input label={t.email}><input name="email" type="email" autoComplete="username" required /></Input>
           <Input label={t.password}><input name="password" type="password" autoComplete="current-password" required /></Input>
@@ -102,7 +109,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
               <Input label={t.period}><select value={state.period?.id??""} disabled={busy||!state.periods.length}
                 onChange={e=>void work(()=>refresh(identity,e.target.value))}>
                 {!state.periods.length&&<option value="">—</option>}
-                {state.periods.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}
+                {state.periods.map(p=><option key={p.id} value={p.id}>{p.label} · {p.published_at?t.published:t.draft}</option>)}
               </select></Input>
             </>}
           </div>
@@ -111,15 +118,16 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
             <Button disabled={busy} onClick={()=>void work(async()=>{const {error}=await client.auth.signOut({scope:"local"});if(error) throw error;})}>{t.exit}</Button>
           </div>
         </div>
-        {live ? <Dashboard key={state.period?.id??"none"} state={state} locale={locale} busy={busy} run={run} reportError={setError} />
+        {live ? <Dashboard key={state.period?.id??"none"} state={state} locale={locale} busy={busy} run={run} reportError={setError} tab={tab} setTab={setTab} />
           : !error && <p>{t.loading}</p>}
       </>}
   </div>;
 }
 
-function Dashboard({state,locale,busy,run,reportError}:{state:State;locale:SupplementLocale;busy:boolean;run:Run;reportError:(key:string)=>void}) {
+function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
+  state:State;locale:SupplementLocale;busy:boolean;run:Run;reportError:(key:string)=>void;tab:Tab;setTab:(tab:Tab)=>void;
+}) {
   const t=rankingCopy[locale];
-  const [tab,setTab]=useState<"overview"|"method"|"roster"|"access">("overview");
   const [query,setQuery]=useState("");
   const [dept,setDept]=useState("");
   const [faculty,setFaculty]=useState("");
@@ -131,15 +139,15 @@ function Dashboard({state,locale,busy,run,reportError}:{state:State;locale:Suppl
   const period=state.period;
   const published=!!period?.published_at;
   const totalWeight=state.criteria.reduce((sum,c)=>sum+Math.round(c.weight*100),0)/100;
-  const canScore=state.role!=="viewer"&&!published&&totalWeight===100&&!!period;
+  const canScore=tab==="overview"&&state.role!=="viewer"&&!published&&totalWeight===100&&!!period;
   const rated=state.rows.filter(row=>row.total!==null);
   const mean=rated.length ? rated.reduce((acc,row)=>acc+Number(row.total),0)/rated.length : null;
   const number=(n:number)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n);
   const record=state.rows.find(row=>row.id===selected);
   const options=(column:"department"|"faculty")=>[...new Set(state.rows.map(row=>row[column]))].sort((a,b)=>a.localeCompare(b,locale));
-  const filtered=state.rows.filter(row=>(!dept||row.department===dept)&&(!faculty||row.faculty===faculty)
+  const filtered=state.rows.filter(row=>(tab!=="final"||row.total!==null)&&(!dept||row.department===dept)&&(!faculty||row.faculty===faculty)
     &&row.name.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
-  const tabs=(["overview","method","roster","access"] as const).filter(x=>canManage||x==="overview"||x==="method");
+  const tabs=(["final","overview","method","roster","access"] as const).filter(x=>canManage||x==="final"||x==="method"||(x==="overview"&&state.role==="editor"));
   function download(filename:string,rows:(string|number|null|undefined)[][]) {
     const url=URL.createObjectURL(new Blob([rankingCsv(rows)],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a"); link.href=url;link.download=filename;link.click();
@@ -196,11 +204,22 @@ function Dashboard({state,locale,busy,run,reportError}:{state:State;locale:Suppl
           </div>
         </div>}
       </details>}
+    </>}
+    {tab==="final"&&!published&&<section className={styles.panel}>
+      <h2>{t.final}</h2><p>{t.unpublishedHelp}</p>
+      {state.role!=="viewer"&&<div className={styles.row}><Button onClick={()=>setTab("overview")}>{t.overview}</Button></div>}
+    </section>}
+    {(tab==="overview"||(tab==="final"&&published))&&<>
       <section className={styles.panel}>
         <div className={styles.tableHeader}>
-          <h2>{t.overview}</h2>
+          <h2>{tab==="final"?t.final:t.overview}</h2>
           <Button disabled={!filtered.length} onClick={()=>download("faculty-ranking.csv",[[t.rank,t.name,t.department,t.faculty,t.score],...filtered.map(r=>[r.place,r.name,r.department,r.faculty,r.total])])}><Download size={16}/>{t.export}</Button>
         </div>
+        {tab==="final"&&<div className={styles.publicationBanner}>
+          <span className={styles.tag}>{t.published}</span><strong>{period?.label}</strong>
+          {period?.published_at&&<time dateTime={period.published_at}>{new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeZone:"Asia/Tashkent"}).format(new Date(period.published_at))}</time>}
+          {period?.publication_ref&&<span>{t.publicationDecision} {period.publication_ref}</span>}
+        </div>}
         <div className={styles.filters}>
           <Input label={t.search}><div className={styles.search}><Search size={17} aria-hidden/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} /></div></Input>
           <Input label={t.department}><select value={dept} onChange={e=>setDept(e.target.value)}><option value="">{t.allDepartments}</option>{options("department").map(x=><option key={x}>{x}</option>)}</select></Input>

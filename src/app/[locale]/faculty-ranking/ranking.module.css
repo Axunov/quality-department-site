@@ -86,3 +86,10 @@
   .criterionForm > :first-child { grid-column:1/-1; }
   .tableScroll :is(th,td) { padding:.46rem .35rem; }
 }
+
+.publicationBanner {
+  display:flex; flex-wrap:wrap; gap:.55rem 1rem; align-items:center;
+  padding:.7rem .85rem; margin-top:.8rem; border:1px solid var(--line);
+  border-radius:.55rem; background:var(--soft); color:var(--ink);
+}
+.publicationBanner time { color:var(--muted); }
