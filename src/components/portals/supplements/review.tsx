@@ -1,0 +1,123 @@
+"use client";
+
+import { useEffect, useState, type ReactNode } from "react";
+import { allowedScoreChoices, facultyRubric, facultyBreakdown, maxFacultyScore, totalFacultyScore, type Scores } from "@/lib/supplements/faculty";
+import { emptyReview, type Application, type ReviewDraft, type Run } from "@/lib/supplements/workspace-types";
+import { CriterionChecklist, type Criterion } from "@/app/[locale]/supplement-portal/document-checklist";
+import { Button, Field, formatDate, handleForm } from "./form-parts";
+import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
+import { evaluationUi } from "@/lib/supplements/interface-copy";
+import { facultyCopy } from "@/lib/supplements/faculty-copy";
+import { supplementStyles as styles } from "@/components/portals/styles";
+
+export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
+  app: Application; locale: SupplementLocale; run: Run; busy: boolean;
+  onUnsaved: (dirty: boolean) => void;
+  renderEvidence: (item: Criterion) => ReactNode;
+}) {
+  const t = facultyCopy[locale];
+  const c = getSupplementCopy(locale);
+  const [edits,setEdits] = useState<{ version: number; draft: ReviewDraft } | null>(null);
+  const dirty = edits !== null;
+  useEffect(() => {
+    onUnsaved(dirty);
+    if (!dirty) return;
+    const protect = (event: BeforeUnloadEvent) => { event.preventDefault(); };
+    window.addEventListener("beforeunload", protect);
+    return () => { window.removeEventListener("beforeunload", protect); onUnsaved(false); };
+  }, [dirty, onUnsaved]);
+  const incoming = app.review_draft ?? emptyReview;
+  const draft = edits?.draft ?? incoming;
+  const liveVersion = app.review_version ?? 0;
+  const version = edits?.version ?? liveVersion;
+  const stale = version !== liveVersion;
+  function changeDraft(changes: Partial<ReviewDraft>) {
+    setEdits(previous => ({version:previous?.version ?? liveVersion, draft:{...(previous?.draft ?? incoming), ...changes}}));
+  }
+  const {scores,breakdown:parts,survey:useSurvey} = draft;
+  const defense = draft.defense_bonus === 3;
+  const award = draft.award_bonus === 4;
+  const sum = (keys: readonly {id: string}[]) =>
+    Math.round(keys.reduce((total,part) => total+(parts[part.id] ?? 0),0)*100)/100;
+  const totals: Scores = {...scores, "1.2":useSurvey ? sum(facultyBreakdown.teaching_survey) : parts.register ?? 0,
+    "3":sum(facultyBreakdown.outreach),"7":sum(facultyBreakdown.publications)};
+  const total = totalFacultyScore(totals,defense,award);
+  const changePart = (id: string, value: string) => changeDraft({breakdown:{...parts,[id]:Number(value)}});
+  const evidence = new Set(app.evidence.map(entry => entry.criterion));
+  function renderScore(item: Criterion) {
+    const supported = evidence.has(item.id);
+    const breakdown = item.id === "1.2" ? facultyBreakdown.teaching_survey
+      : item.id === "3" ? facultyBreakdown.outreach : item.id === "7" ? facultyBreakdown.publications : null;
+    if (breakdown) return <fieldset className={styles.reviewBreakdown} disabled={!supported || busy}>
+      <legend>{t.score}</legend>
+      {item.id === "1.2" && <Field label={t.scoreSource}><select value={useSurvey ? "yes" : "no"}
+        onChange={e => changeDraft({survey:e.target.value === "yes"})}>
+        <option value="yes">{t.surveyYes}</option><option value="no">{t.surveyNo}</option>
+      </select></Field>}
+      {item.id === "1.2" && !useSurvey ? <Field label={t.score}>
+        <select value={parts.register ?? 0} onChange={e => changePart("register",e.target.value)}>
+          {[0,2,5,7].map(n => <option key={n}>{n}</option>)}
+        </select>
+      </Field> : breakdown.map(part => <Field key={part.id} label={part.label[locale]}>
+        {item.id === "3" ? <select value={parts[part.id] ?? 0} onChange={e => changePart(part.id,e.target.value)}>
+          <option>0</option><option>{part.max}</option>
+        </select> : <input type="number" min={0} max={part.max} step="0.01" value={parts[part.id] ?? 0}
+          onChange={e => changePart(part.id,e.target.value)} />}
+      </Field>)}
+    </fieldset>;
+    const choices = allowedScoreChoices[item.id];
+    const update = (value: string) => changeDraft({scores:{...scores,[item.id]:Number(value)}});
+    return <>
+      <Field label={`${t.score} · 0–${item.max}`}>
+        {choices ? <select value={scores[item.id] ?? 0} disabled={!supported || busy} onChange={e => update(e.target.value)}>
+          {choices.map(score => <option key={score}>{score}</option>)}
+        </select> : <input type="number" min={0} max={item.max} step="0.01" disabled={!supported || busy}
+          value={scores[item.id] ?? 0} onChange={e => update(e.target.value)} />}
+      </Field>
+      {item.id === "10" && <label className={styles.check}>
+        <input type="checkbox" checked={defense} disabled={!supported || busy} onChange={e => changeDraft({defense_bonus:e.target.checked ? 3 : 0})} />{t.defense}
+      </label>}
+      {item.id === "15" && <label className={styles.check}>
+        <input type="checkbox" checked={award} disabled={!supported || busy} onChange={e => changeDraft({award_bonus:e.target.checked ? 4 : 0})} />{t.award}
+      </label>}
+    </>;
+  }
+  return <form className={styles.reviewForm} onInvalidCapture={event => {
+    if (event.target instanceof HTMLElement) {
+      for (let details = event.target.closest("details"); details; details = details.parentElement?.closest("details") ?? null) {
+        details.open = true;
+      }
+    }
+  }} onSubmit={handleForm(data => {
+    if (stale) return;
+    const info = { id:app.id,ref:draft.ref,note:draft.note,version };
+    const action = data.get("action");
+    return action === "revision" ? run("revision",info) : run(action === "save_review" ? "save_review" : "review",{
+      ...info,scores:Object.fromEntries(facultyRubric.map(item => [item.id,totals[item.id] ?? 0])),
+      breakdown:parts, survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
+    });
+  })}>
+    {app.review_draft?.updated_at && <p className={styles.notice}>
+      {c("reviewDraftSaved")} · {app.review_draft.editor} · {formatDate(app.review_draft.updated_at,locale)}
+    </p>}
+    {dirty && !stale && <p className={styles.help} role="status">{evaluationUi[locale].unsaved}</p>}
+    {stale && <div className={styles.notice}>{c("stale_review")}
+      <div><Button disabled={busy} onClick={() => setEdits(null)}>{c("loadReviewDraft")}</Button></div>
+    </div>}
+    <div className={styles.reviewTotal} role="status">
+      <span>{t.total}</span><strong>{total} <span>/ {maxFacultyScore}</span></strong>
+    </div>
+    <CriterionChecklist locale={locale} renderItem={renderEvidence} review={{
+      scores:totals, renderScore, firstCriterion:facultyRubric.find(item => evidence.has(item.id))?.id,
+    }} />
+    <div className={styles.reviewActions}>
+      <Field label={t.ref}><input name="ref" maxLength={180} value={draft.ref} onChange={e => changeDraft({ref:e.target.value})} /></Field>
+      <Field label={c("comments")}><textarea name="note" maxLength={2000} value={draft.note} onChange={e => changeDraft({note:e.target.value})} /></Field>
+      <div className={styles.row}>
+        <Button primary name="action" value="review" disabled={busy || stale}>{t.conclusion}</Button>
+        <Button name="action" value="save_review" disabled={busy || stale}>{c("saveReviewDraft")}</Button>
+        <Button name="action" value="revision" disabled={busy || stale}>{c("returnCase")}</Button>
+      </div>
+    </div>
+  </form>;
+}

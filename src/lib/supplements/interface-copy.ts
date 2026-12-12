@@ -1,0 +1,32 @@
+export const evaluationUi = {
+  ru: {
+    workspace: "Работа с заявками", scoreUnit: "баллов", sectionProgress: "Заполнено критериев", documents: "Прикреплено файлов",
+    unsaved: "Есть несохранённые изменения", drop: "Перетащите файлы сюда или выберите их",
+    preview: "Просмотр документа", download: "Скачать файл", close: "Закрыть", page: "Страница",
+    next: "Следующая страница", previous: "Предыдущая страница", previewError: "Документ не удалось открыть. Попробуйте скачать файл.",
+    register: "Реестр заявок", queue: "На рассмотрении", completed: "Утверждено", print: "Выгрузить PDF",
+    generated: "Дата формирования", reportError: "Не удалось сформировать PDF. Повторите попытку.",
+    notReceived: "Ожидает отметки бухгалтерии", discard: "Выйти из заявки без сохранения изменений?",
+    emptyHistory: "История появится после первого действия.",
+  },
+  uz: {
+    workspace: "Arizalar bilan ishlash", scoreUnit: "ball", sectionProgress: "Toʻldirilgan mezonlar", documents: "Biriktirilgan fayllar",
+    unsaved: "Saqlanmagan oʻzgarishlar bor", drop: "Fayllarni shu yerga sudrang yoki tanlang",
+    preview: "Hujjatni koʻrish", download: "Faylni yuklab olish", close: "Yopish", page: "Sahifa",
+    next: "Keyingi sahifa", previous: "Oldingi sahifa", previewError: "Hujjat ochilmadi. Faylni yuklab olib koʻring.",
+    register: "Arizalar reyestri", queue: "Koʻrib chiqilmoqda", completed: "Tasdiqlangan", print: "PDF yuklab olish",
+    generated: "Tuzilgan sana", reportError: "PDF tayyorlanmadi. Qayta urinib koʻring.",
+    notReceived: "Buxgalteriya belgisini kutmoqda", discard: "Oʻzgarishlarni saqlamasdan arizadan chiqasizmi?",
+    emptyHistory: "Tarix birinchi amaldan keyin koʻrinadi.",
+  },
+  en: {
+    workspace: "Application workspace", scoreUnit: "points", sectionProgress: "Criteria completed", documents: "Files attached",
+    unsaved: "You have unsaved changes", drop: "Drop files here or choose files",
+    preview: "Document preview", download: "Download file", close: "Close", page: "Page",
+    next: "Next page", previous: "Previous page", previewError: "The document could not be opened. Try downloading it.",
+    register: "Application register", queue: "Under review", completed: "Approved", print: "Download PDF",
+    generated: "Date generated", reportError: "The PDF could not be created. Try again.",
+    notReceived: "Awaiting accounting confirmation", discard: "Leave the application without saving your changes?",
+    emptyHistory: "Application history will appear after the first action.",
+  },
+} as const;

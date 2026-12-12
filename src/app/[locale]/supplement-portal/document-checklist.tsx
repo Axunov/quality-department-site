@@ -1,3 +1,6 @@
+"use client";
+
+import { useId, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 import { facultyRubric, facultySections, sectionMax, sectionScore, type Scores } from "@/lib/supplements/faculty";
@@ -59,5 +62,56 @@ export function CriterionChecklist({ locale, renderItem, review }: {
         })}
       </ul>
     </details>)}
+  </section>;
+}
+
+export function WorkChecklist({ locale, completed, renderItem }: {
+  locale: SupplementLocale;
+  completed: ReadonlySet<string>;
+  renderItem: (item: Criterion) => ReactNode;
+}) {
+  const t = facultyCopy[locale];
+  const [section, setSection] = useState<(typeof facultySections)[number]>(facultySections[0]);
+  const id = useId();
+  const keys = useRef(new Map<string, HTMLButtonElement>());
+  return <section className={styles.stack} aria-label={t.sections}>
+    <div role="tablist" aria-label={t.sections} className="flex gap-2 overflow-x-auto border-b border-border pb-2">
+      {facultySections.map((group, index) => {
+        const criteria = facultyRubric.filter(item => item.section === group);
+        const count = criteria.filter(item => completed.has(item.id)).length;
+        return <button key={group} type="button" role="tab" id={id+"-"+group} aria-controls={id+"-panel-"+group}
+          aria-selected={section === group} tabIndex={section === group ? 0 : -1}
+          ref={node => { if (node) keys.current.set(group,node); else keys.current.delete(group); }}
+          className="flex shrink-0 items-center gap-2 rounded-lg border border-border px-3 py-2 text-left text-sm font-semibold aria-selected:border-[var(--primary-light)] aria-selected:bg-[var(--surface-soft)]"
+          onClick={() => setSection(group)}
+          onKeyDown={event => {
+            const size = facultySections.length;
+            const target = event.key === "ArrowRight" ? (index+1)%size :
+              event.key === "ArrowLeft" ? (index+size-1)%size :
+              event.key === "Home" ? 0 : event.key === "End" ? size-1 : null;
+            if (target === null) return;
+            event.preventDefault();
+            const next = facultySections[target];
+            setSection(next);
+            keys.current.get(next)?.focus();
+          }}>
+          {t[group]} <span className={styles.status}>{count}/{criteria.length}</span>
+        </button>;
+      })}
+    </div>
+    {facultySections.map(group => <div key={group} role="tabpanel" id={id+"-panel-"+group}
+      aria-labelledby={id+"-"+group} hidden={section !== group}>
+      <ul className={styles.criterionList}>
+        {facultyRubric.filter(item => item.section === group).map(item => <li key={item.id}>
+          <div className={styles.criterionHeading}>
+            <span className={styles.status}>{item.id}</span><strong>{item.title[locale]}</strong>
+            <span className={styles.criterionPoints}>0–{item.max} {t.score.toLocaleLowerCase(locale)}</span>
+          </div>
+          <p className={styles.criterionDetail}>{item.detail[locale]}</p>
+          {item.id === "1.2" && <p className={styles.help}>{t.survey}</p>}
+          {renderItem(item)}
+        </li>)}
+      </ul>
+    </div>)}
   </section>;
 }
