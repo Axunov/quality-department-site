@@ -4,10 +4,10 @@ import { portalText } from "@/lib/supplements/copy";
 import { portalAreas, portalPath, supplementLocale } from "@/lib/supplements/portal";
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
-import { CabinetIcon, Languages } from "../portal-parts";
+import { CabinetIcon } from "../portal-parts";
 import { academicYear } from "@/lib/supplements/faculty";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
-import styles from "../supplements.module.css";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 type Props = { params: Promise<{ locale: string; area: string }> };
 
@@ -35,7 +35,6 @@ export default async function CabinetPage(props: Props) {
   return <main className={`${styles.portalMain} ${styles.page}`}>
     <div className={styles.tools}>
       <a className={styles.textLink} href={portalPath(locale)}>{t.home}</a>
-      <Languages locale={locale} area={area} />
     </div>
     <section className={styles.cabinetHero}>
       <CabinetIcon area={area} />

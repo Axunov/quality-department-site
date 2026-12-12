@@ -1,4 +1,5 @@
 "use client";
+import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { useLocale } from "next-intl";
 import { surveyText } from "@/lib/surveyI18n";
 
@@ -12,7 +13,9 @@ import { useTranslations } from "next-intl";
 
 export function Footer() {
   const currentLocale = useLocale();
-  const home = usePathname() === "/";
+  const path = usePathname();
+  const home = path === "/";
+  const tRanking = rankingCopy[portalLocale(currentLocale)];
   const tr = (text: string) => surveyText(currentLocale, text);
 
   const t = useTranslations("Footer");
@@ -57,6 +60,7 @@ export function Footer() {
               <Link href="/news">{t("news")}</Link>
               <Link href="/documents">{t("documents")}</Link>
               <Link href="/accreditation">{t("accreditation")}</Link>
+              {path.startsWith("/faculty-ranking") && <Link href="/faculty-ranking/manage">{tRanking.staffWorkspace}</Link>}
             </div>
           </div>
 

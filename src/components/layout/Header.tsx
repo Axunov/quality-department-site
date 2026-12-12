@@ -1,4 +1,5 @@
 "use client";
+import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { supplementMenu } from "@/lib/supplements/copy";
 import AccountGateway from "./AccountGateway";
 import { learningLocale, learningQualityCopy } from "@/data/learningQualityCopy";
@@ -75,13 +76,14 @@ export function Header() {
   { href: "/news", label: t("news") },
   { href: "/accreditation", label: t("accreditation") },
   { href: "/supplements", label: supplementMenu[currentLocale] },
+  { href: "/faculty-ranking", label: rankingCopy[currentLocale].title },
   { href: "/contacts", label: t("contacts") },
   ];
 
   const main = navItems.slice(0,4);
-  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation","/supplements"].includes(item.href));
+  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation","/supplements","/faculty-ranking"].includes(item.href));
   const resources = navItems.filter(item => ["/news","/employees","/contacts"].includes(item.href));
-  const isActive = (href:string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+  const isActive = (href:string) => (href === "/supplements" && (pathname === "/supplement-portal" || pathname.startsWith("/supplement-portal/"))) || pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   const sections = [[portal.services,services],[portal.quality,portalItems],[portal.resources,resources]] as const;
 
   return (

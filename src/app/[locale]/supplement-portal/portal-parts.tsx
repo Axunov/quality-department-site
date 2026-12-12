@@ -1,20 +1,12 @@
 import { ArrowUpRight, Building2, ClipboardCheck, GraduationCap, Landmark, ReceiptText, UserRoundCog, UserRoundPlus } from "lucide-react";
 import { portalText, type SupplementLocale } from "@/lib/supplements/copy";
 import { portalPath, type PortalArea } from "@/lib/supplements/portal";
-import styles from "./supplements.module.css";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 const icons = {
   registration: UserRoundPlus, teacher: GraduationCap, commission: ClipboardCheck,
   council: Landmark, accounting: ReceiptText, administration: UserRoundCog,
 };
-
-export function Languages({ locale, area }: { locale: SupplementLocale; area?: PortalArea | "demo" | "documents" }) {
-  return <nav className={styles.languages} aria-label={portalText[locale].language}>
-    {(["ru", "uz", "en"] as const).map(language => <a
-      key={language} href={portalPath(language, area)} hrefLang={language} lang={language}
-      aria-current={locale === language ? "page" : undefined}>{language.toUpperCase()}</a>)}
-  </nav>;
-}
 
 export function StaffCards({ locale }: { locale: SupplementLocale }) {
   const t = portalText[locale];

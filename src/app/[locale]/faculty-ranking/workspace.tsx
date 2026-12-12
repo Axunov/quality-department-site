@@ -1,12 +1,13 @@
 "use client";
 
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "@/i18n/routing";
 import { Download, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { parseRankingCsv, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import styles from "./ranking.module.css";
+import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Copy = typeof rankingCopy[SupplementLocale];
 type Tab = "final" | "overview" | "method" | "roster" | "access";
@@ -32,9 +33,10 @@ function Button({children,onClick,primary=false,disabled=false}:{children:ReactN
   return <button type={onClick?"button":"submit"} disabled={disabled} onClick={onClick} className={primary?styles.primary:styles.button}>{children}</button>;
 }
 
-export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementLocale;url:string;publishableKey:string}) {
+export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   const t=rankingCopy[locale];
-  const client=useMemo(()=>createClient(url,publishableKey,{auth:{storageKey:"okko-independent-faculty-ranking"}}),[url,publishableKey]);
+  const client=useMemo(() => createClient(),[]);
+  const router=useRouter();
   const [identity,setIdentity]=useState<string|null|undefined>();
   const currentIdentity=useRef<string|null|undefined>(undefined);
   const [state,setState]=useState<State|null>(null);
@@ -84,28 +86,13 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
       window.dispatchEvent(new Event("faculty-ranking-published"));
     }
   },true);
-  function signIn(event:FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data=new FormData(event.currentTarget);
-    void work(async()=>{
-      const {error}=await client.auth.signInWithPassword({email:field(data,"email"),password:String(data.get("password")??"")});
-      if(error) throw new Error("invalid_input");
-    });
-  }
   const message=t[errorKeys[error as keyof typeof errorKeys]??"failed"];
   const live=identity && state;
   return <div id="ranking-workspace" aria-busy={busy}>
     {error&&<p className={styles.error} role="alert">{message}</p>}
     {notice&&<p className={styles.notice} role="status">{t.saved}</p>}
     {identity===undefined ? <p>{t.loading}</p> : !identity ?
-      <section className={`${styles.panel} ${styles.signIn}`}>
-        <h2>{t.staffWorkspace}</h2><p>{t.signHelp}</p>
-        <form className={styles.stack} onSubmit={signIn}>
-          <Input label={t.email}><input name="email" type="email" autoComplete="username" required /></Input>
-          <Input label={t.password}><input name="password" type="password" autoComplete="current-password" required /></Input>
-          <Button primary disabled={busy}>{t.enter}</Button>
-        </form>
-      </section> : <>
+      <a href={`/${locale}/faculty-ranking/manage/login`} className={styles.primary}>{t.enter}</a> : <>
         <div className={styles.session}>
           <div className={styles.row}>
             {live&&<><strong>{t[state.role]}</strong>
@@ -118,7 +105,7 @@ export function RankingWorkspace({locale,url,publishableKey}:{locale:SupplementL
           </div>
           <div className={styles.row}>
             <Button disabled={busy} onClick={()=>void work(()=>refresh(identity,state?.period?.id))}><RefreshCw size={16}/>{t.refresh}</Button>
-            <Button disabled={busy} onClick={()=>void work(async()=>{const {error}=await client.auth.signOut({scope:"local"});if(error) throw error;})}>{t.exit}</Button>
+            <Button disabled={busy} onClick={()=>void work(async()=>{const {error}=await client.auth.signOut({scope:"local"});if(error) throw error;router.replace("/faculty-ranking/manage/login");router.refresh();})}>{t.exit}</Button>
           </div>
         </div>
         {live ? <Dashboard key={state.period?.id??"none"} state={state} locale={locale} busy={busy} run={run} reportError={setError} tab={tab} setTab={setTab} />

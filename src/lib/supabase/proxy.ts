@@ -21,7 +21,9 @@ export async function updateSession(request: NextRequest) {
   const cabinetRoute = `${accreditationPrefix}/cabinet`;
   const isProtectedAccreditation = pathname === directorRoute || pathname === cabinetRoute;
 
-  if (!isAdminRoute && !isTeacherRoute && !isProtectedAccreditation) {
+  const isRankingManagement = pathname === `/${locale}/faculty-ranking/manage`;
+
+  if (!isAdminRoute && !isTeacherRoute && !isProtectedAccreditation && !isRankingManagement) {
     return NextResponse.next({ request });
   }
 
