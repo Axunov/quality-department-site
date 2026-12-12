@@ -43,7 +43,7 @@ export default async function CabinetPage(props: Props) {
     </section>
     {backend ? <Workspace {...backend} locale={locale} area={area} /> : <>
       <p className={styles.notice} role="status">{t.unavailable}</p>
-      <a className={`${styles.button} ${styles.primary}`} href={portalPath(locale, "demo")}>{facultyCopy[locale].demo}</a>
+      <a className={`${styles.primary}`} href={portalPath(locale, "demo")}>{facultyCopy[locale].demo}</a>
     </>}
     {area === "teacher" && <div className={styles.row}>
       <a className={styles.textLink} href={portalPath(locale, "registration")}>{t.registration}</a>

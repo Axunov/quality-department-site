@@ -19,5 +19,5 @@ export function Button({ children, primary, disabled, value, name, onClick, pres
   children: ReactNode; primary?: boolean; disabled?: boolean; value?: string; name?: string; onClick?: () => void; pressed?: boolean;
 }) {
   return <button type={onClick ? "button" : "submit"} name={name} value={value} aria-pressed={pressed}
-    className={`${styles.button} ${primary ? styles.primary : ""}`} disabled={disabled} onClick={onClick}>{children}</button>;
+    className={primary ? styles.primary : styles.button} disabled={disabled} onClick={onClick}>{children}</button>;
 }

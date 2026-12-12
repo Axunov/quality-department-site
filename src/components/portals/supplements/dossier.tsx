@@ -131,7 +131,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
           <form className={styles.stack} onSubmit={handleForm(data => run("case_details", {
             id:app.id,faculty:formString(data,"faculty"),position:formString(data,"position"),
           }))}>
-            <CaseFields locale={locale} app={app} /><Button disabled={busy}>{c("save")}</Button>
+            <CaseFields locale={locale} app={app} /><Button primary disabled={busy}>{c("save")}</Button>
           </form>
         </details>
         <div className="sticky top-[var(--portal-sticky-offset)] z-10 grid gap-3 rounded-xl border border-border bg-[var(--surface)] p-3 sm:grid-cols-2">
@@ -152,7 +152,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
           <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
         </label>)}
         <div className={styles.row}>
-          <Button disabled={busy}>{c("save")}</Button>
+          <Button primary disabled={busy}>{c("save")}</Button>
           {!!app.experts.length && app.status !== "revision" && <Button disabled={busy}
             onClick={() => void run("release_review",{id:app.id})}>{c("releaseReview")}</Button>}
         </div>

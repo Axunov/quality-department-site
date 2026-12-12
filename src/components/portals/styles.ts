@@ -22,8 +22,12 @@ const table = "overflow-x-auto [&_table]:w-full [&_table]:border-collapse [&_the
 
 export const portalUi = { panel, primary, button, accent, titlePanel, heading, muted, field, row, card };
 
+const supplementButtonBase = "inline-flex min-h-11 w-fit items-center justify-center gap-2 rounded-lg border px-3 py-2 text-center text-sm font-bold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed";
+const supplementButton = `${supplementButtonBase} border-blue-300 bg-blue-50 text-blue-950 enabled:hover:border-blue-500 enabled:hover:bg-blue-100 disabled:border-slate-300 disabled:bg-slate-100 disabled:text-slate-600 [.dark_&]:border-blue-500/60 [.dark_&]:bg-[#1c3659] [.dark_&]:text-blue-100 [.dark_&]:enabled:hover:bg-[#284d79] [.dark_&]:disabled:border-slate-600 [.dark_&]:disabled:bg-slate-800 [.dark_&]:disabled:text-slate-300`;
+const supplementPrimary = `${supplementButtonBase} border-[#174b9a] bg-[#174b9a] text-white shadow-sm enabled:hover:bg-[#123e80] aria-pressed:bg-[#123e80] aria-pressed:ring-2 aria-pressed:ring-blue-400 disabled:border-blue-300 disabled:bg-blue-100 disabled:text-blue-900 [.dark_&]:border-[#5281cd] [.dark_&]:bg-[#285cae] [.dark_&]:enabled:hover:bg-[#204b91] [.dark_&]:aria-pressed:bg-[#204b91] [.dark_&]:disabled:border-[#496a95] [.dark_&]:disabled:bg-[#263c59] [.dark_&]:disabled:text-blue-100`;
+
 export const supplementStyles = {
-  button, primary, row, field, grid, notice, error, panel, help:muted, stack:`mt-3 ${stack}`, status:tag,
+  button:supplementButton, primary:supplementPrimary, row, field, grid, notice, error, panel, help:muted, stack:`mt-3 ${stack}`, status:tag,
   page:"grid gap-5 text-[var(--foreground)]",
   portalMain:"container-main py-5 sm:py-8",
   cabinetHero:`${titlePanel} grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] [&_h1]:text-2xl [&_h1]:font-extrabold sm:[&_h1]:text-3xl [&_p]:mt-1 [&_p]:text-[var(--muted)]`,

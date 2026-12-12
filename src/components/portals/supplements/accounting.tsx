@@ -56,7 +56,7 @@ export function Accounting({ payments, locale, busy, run }: { payments: Payment[
       {row.booked_ref ? <p>{t.received} · {row.booked_ref}</p> : <form className={styles.row}
         onSubmit={handleForm(data => run("book",{id:row.id,ref:formString(data,"ref")}))}>
         <Field label={t.receipt}><input name="ref" minLength={2} maxLength={180} required /></Field>
-        <Button disabled={busy}>{t.record}</Button>
+        <Button primary disabled={busy}>{t.record}</Button>
       </form>}
     </div>)}
   </section>;
