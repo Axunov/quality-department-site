@@ -12,9 +12,9 @@ type Row = {name:string; department:string; faculty:string; place:number; total:
 type Result = {period:Period|null; periods:Pick<Period,"id"|"label">[]; rows:Row[]};
 
 const awards = {
-  1: {icon:Crown,badge:"bg-[#f7df9f] text-[#593c0d] dark:bg-[#67491d] dark:text-[#fff1cc]",card:"border-[#dcb961] bg-linear-to-br from-[#fff7df] to-card dark:border-[#88652c] dark:from-[#3b2e1c]"},
-  2: {icon:Medal,badge:"bg-[#dde7f1] text-[#264464] dark:bg-[#344b62] dark:text-[#e4f0ff]",card:"border-[#b7c8d9] bg-linear-to-br from-[#f0f5fa] to-card dark:border-[#4e657a] dark:from-[#253341]"},
-  3: {icon:Award,badge:"bg-[#f3d9cc] text-[#6d3824] dark:bg-[#623c2e] dark:text-[#ffe6d8]",card:"border-[#debaaa] bg-linear-to-br from-[#fbefe8] to-card dark:border-[#805749] dark:from-[#3b2a26]"},
+  1: {icon:Crown,badge:"bg-[#f7df9f] text-[#593c0d] [.dark_&]:bg-[#67491d] [.dark_&]:text-[#fff1cc]",card:"border-[#dcb961] bg-linear-to-br from-[#fff7df] to-card [.dark_&]:border-[#88652c] [.dark_&]:from-[#3b2e1c]"},
+  2: {icon:Medal,badge:"bg-[#dde7f1] text-[#264464] [.dark_&]:bg-[#344b62] [.dark_&]:text-[#e4f0ff]",card:"border-[#b7c8d9] bg-linear-to-br from-[#f0f5fa] to-card [.dark_&]:border-[#4e657a] [.dark_&]:from-[#253341]"},
+  3: {icon:Award,badge:"bg-[#f3d9cc] text-[#6d3824] [.dark_&]:bg-[#623c2e] [.dark_&]:text-[#ffe6d8]",card:"border-[#debaaa] bg-linear-to-br from-[#fbefe8] to-card [.dark_&]:border-[#805749] [.dark_&]:from-[#3b2a26]"},
 } as const;
 
 export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLocale;url:string;publishableKey:string}) {
@@ -105,7 +105,7 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
         <ol className="m-0 grid list-none gap-3 p-0 md:grid-cols-[repeat(auto-fit,minmax(0,1fr))]">
           {podium.map(({place,members})=>{
             const { icon: Icon, badge, card } = awards[place];
-            return <li key={place} className={`relative rounded-xl border p-4 sm:p-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 ${card}`}>
+            return <li key={place} className={`relative rounded-xl border p-4 sm:p-5 motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 motion-safe:duration-500 [.accessibility-mode_&]:animate-none ${card}`}>
               <div className="flex items-center justify-between gap-2">
                 <span className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-sm font-semibold ${badge}`}>
                   <Icon size={18} aria-hidden />{t.rank} {place}
@@ -118,7 +118,7 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
                   <span className="text-sm text-muted-foreground">{row.department}</span>
                 </li>)}
               </ul>
-              {members.length>2 && <a href="#rankings-table" className="mt-2 inline-block text-sm font-medium text-primary underline" onClick={()=>{setFilter("");setDepartment("");setFaculty("");}}>{t.moreLeaders} +{members.length-2}</a>}
+              {members.length>2 && <a href="#rankings-table" className="mt-2 inline-block text-sm font-medium text-primary underline [.dark_&]:text-blue-200" onClick={()=>{setFilter("");setDepartment("");setFaculty("");}}>{t.moreLeaders} +{members.length-2}</a>}
             </li>;
           })}
         </ol>
@@ -130,12 +130,12 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
       </div>
       <p className={styles.muted}>{t.filtered} {filtered.length} / {rows.length}</p>
       <div id="rankings-table" className={`${styles.tableScroll} scroll-mt-24`}><table>
-        <thead><tr><th scope="col">{t.rank}</th><th scope="col">{t.name}</th><th scope="col">{t.department}</th><th scope="col">{t.score}</th></tr></thead>
+        <thead><tr><th scope="col">{t.rank}</th><th scope="col">{t.name}</th><th scope="col" className="hidden sm:table-cell">{t.department}</th><th scope="col">{t.score}</th></tr></thead>
         <tbody>{filtered.map((row,index)=>{
           const award = awards[row.place as keyof typeof awards];
           const Icon = award?.icon;
           return <tr key={index}>
-          <td>{Icon ? <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold tabular-nums ${award.badge}`}><Icon size={16} aria-hidden />{row.place}</span> : row.place}</td><th scope="row">{row.name}<small>{row.faculty}</small></th><td>{row.department}</td>
+          <td>{Icon ? <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold tabular-nums ${award.badge}`}><Icon size={16} aria-hidden />{row.place}</span> : row.place}</td><th scope="row" className="[overflow-wrap:anywhere]">{row.name}<small>{row.faculty}</small><small className="sm:!hidden">{row.department}</small></th><td className="hidden sm:table-cell">{row.department}</td>
           <td><span className={styles.score}>{number.format(row.total)}</span></td>
           </tr>;
         })}</tbody>
