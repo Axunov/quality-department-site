@@ -7,12 +7,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { parseRankingCsv, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
+import { PublicationControls } from "./publication-controls";
 import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Copy = typeof rankingCopy[SupplementLocale];
 type Tab = "final" | "overview" | "method" | "roster" | "access";
 type Role = "admin" | "editor" | "viewer";
-type Period = {id:string; label:string; published_at:string|null; methodology_ref:string|null; publication_ref:string|null};
+type Period = {id:string; label:string; published_at:string|null; hidden_at?:string|null; methodology_ref:string|null; publication_ref:string|null};
 type Criterion = {id:string; label:string; max_value:number; weight:number};
 type Person = {id:string; name:string; department:string; faculty:string; active:boolean};
 type Row = Person & {total:number|null; place:number|null; scores:Record<string,number>|null; ref:string|null; updated_at:string|null};
@@ -80,11 +81,9 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   const run:Run=(op,payload={})=>work(async()=>{
     if(!identity) return;
     const result=await rpc(op,{period:state?.period?.id,...payload});
-    await refresh(identity,result?.period ?? state?.period?.id);
-    if(op==="publish"||op==="reopen") {
-      setTab(op==="publish"?"final":"overview");
-      window.dispatchEvent(new Event("faculty-ranking-published"));
-    }
+    await refresh(identity,op==="delete_period"?undefined:result?.period ?? state?.period?.id);
+    if(op==="publish"||op==="delete_period") setTab("final");
+    if(op==="hide") setTab("overview");
   },true);
   const message=t[errorKeys[error as keyof typeof errorKeys]??"failed"];
   const live=identity && state;
@@ -99,7 +98,7 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
               <Input label={t.period}><select value={state.period?.id??""} disabled={busy||!state.periods.length}
                 onChange={e=>void work(()=>refresh(identity,e.target.value))}>
                 {!state.periods.length&&<option value="">—</option>}
-                {state.periods.map(p=><option key={p.id} value={p.id}>{p.label} · {p.published_at?t.published:t.draft}</option>)}
+                {state.periods.map(p=><option key={p.id} value={p.id}>{p.label} · {p.published_at?t.published:p.hidden_at?t.hidden:t.draft}</option>)}
               </select></Input>
             </>}
           </div>
@@ -171,8 +170,11 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
   }
   return <>
     <nav className={styles.tabs} aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
+    {canManage&&period&&(tab==="final"||tab==="overview")&&<PublicationControls t={t} period={period} busy={busy} scored={rated.length}
+      onHide={()=>void run("hide")} onPublish={ref=>void run("publish",{ref})}
+      onDelete={()=>void run("delete_period",{confirm:period.label})} />}
     {tab==="overview"&&<>
-      {period ? <div className={styles.row}><span className={styles.tag}>{published?t.published:t.draft}</span>{period.publication_ref&&<span>{period.publication_ref}</span>}</div>
+      {period ? <div className={styles.row}><span className={styles.tag}>{published?t.published:period.hidden_at?t.hidden:t.draft}</span>{period.publication_ref&&<span>{period.publication_ref}</span>}</div>
         : <p className={styles.notice}>{t.noPeriod}</p>}
       <dl className={styles.stats}>
         {[[t.total,state.rows.length],[t.rated,rated.length],[t.pending,state.rows.length-rated.length],[t.mean,mean===null?"—":number(mean)]].map(([label,value])=>
@@ -196,7 +198,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
       </details>}
     </>}
     {tab==="final"&&!published&&<section className={styles.panel}>
-      <h2>{t.final}</h2><p>{t.unpublishedHelp}</p>
+      <h2>{t.final}</h2><p>{period?.hidden_at?t.hiddenHelp:t.unpublishedHelp}</p>
       {state.role!=="viewer"&&<div className={styles.row}><Button onClick={()=>setTab("overview")}>{t.overview}</Button></div>}
     </section>}
     {(tab==="overview"||(tab==="final"&&published))&&<>
@@ -256,15 +258,11 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
             {state.criteria.map(criterion=><CriterionForm key={criterion.id+criterion.label+criterion.weight+criterion.max_value} criterion={criterion} t={t} run={run} busy={busy} />)}
             <CriterionForm t={t} run={run} busy={busy} />
           </> : <ul>{state.criteria.map(c=><li key={c.id}>{c.label} · {c.weight}% · {t.max} {c.max_value}</li>)}</ul>}
-          {published ? <Button disabled={busy} onClick={()=>void run("reopen")}>{t.reopen}</Button> : <>
+          {!published&&(
             <form key={period.methodology_ref??"empty"} className={styles.row} onSubmit={handle(data=>void run("methodology",{ref:field(data,"ref")}))}>
               <Input label={t.methodologyRef}><input name="ref" required minLength={2} maxLength={250} defaultValue={period.methodology_ref??""} /></Input><Button disabled={busy}>{t.save}</Button>
             </form>
-            <form className={styles.row} onSubmit={handle(data=>void run("publish",{ref:field(data,"ref")}))}>
-              <Input label={t.publishRef}><input name="ref" required minLength={2} maxLength={250} /></Input>
-              <Button primary disabled={busy||!period.methodology_ref||!rated.length}>{t.publish}</Button>
-            </form>
-          </>}
+          )}
         </>}
       </section>}
     </>}
@@ -286,7 +284,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
         {a.role!=="admin"&&<Button onClick={()=>void run("access",{email:a.email,role:"remove"})} disabled={busy}>{t.revoke}</Button>}</li>)}</ul>
       {!!state.audit.length&&<><h3>{t.history}</h3><ul className={styles.rosterList}>{state.audit.map(a=><li key={a.id}><span>
         {new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tashkent"}).format(new Date(a.created_at))}
-        {" · "}{a.action==="scores"?t.edit:a.action==="publish"?t.publish:a.action==="methodology"?t.method:t.reopen}{a.teacher&&` · ${a.teacher}`}
+        {" · "}{a.action==="scores"?t.edit:a.action==="publish"?t.publish:a.action==="republish"?t.republish:a.action==="delete_period"?t.deletePeriod:a.action==="methodology"?t.method:t.hide}{a.teacher&&` · ${a.teacher}`}
         <small>{a.actor}</small></span></li>)}</ul></>}
     </section>}
   </>;
