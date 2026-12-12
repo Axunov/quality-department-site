@@ -1,8 +1,10 @@
 "use client";
 
+import { Link } from "@/i18n/routing";
+
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { areaRole, portalPath, type PortalArea } from "@/lib/supplements/portal";
+import { areaRole, portalPath, portalRoute, type PortalArea } from "@/lib/supplements/portal";
 import { getSupplementCopy, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
 import { staffRoles } from "@/lib/supplements/workspace-types";
 import { Button, Field, formString, handleForm } from "./form-parts";
@@ -38,7 +40,7 @@ export function AuthForm({ client, locale, area, recovery, busy, onAuth, authRes
       </div>
       <Button primary disabled={busy}>{t(recovery ? "newPassword" : mode)}</Button>
     </form>
-    {!recovery && area === "registration" && <a className={styles.textLink} href={portalPath(locale, "teacher")}>{t("signIn")}</a>}
+    {!recovery && area === "registration" && <Link className={styles.textLink} href={portalRoute("teacher")}>{t("signIn")}</Link>}
     {!recovery && area !== "registration" && <div className={styles.row}>
       {mode === "signIn" ? <>
         {staffSignup && <Button disabled={busy} onClick={() => setMode("signUp")}>{t("signUp")}</Button>}

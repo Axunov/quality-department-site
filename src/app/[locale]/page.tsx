@@ -11,6 +11,7 @@ import { ParallaxFrame, Reveal } from "@/components/motion/UnifiedMotion";
 import { ServiceHub } from "@/components/home/ServiceHub";
 import PublicSiteChat from "@/components/student/PublicSiteChat";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
+import { supplementPortalLink } from "@/lib/supplements/portal-config";
 import { portalText } from "@/lib/supplements/copy";
 import { HomeEditorNote } from "@/components/home/HomeEditorNote";
 
@@ -22,6 +23,7 @@ const copy = {
 };
 export default async function HomePage({params}:{params:Promise<{locale:string}>}) {
  const {locale}=await params; const l=locale==='uz'||locale==='en'?locale:'ru'; const t=copy[l];
+ const supplementHref = supplementPortalLink(l);
  const [news,documents]=await Promise.all([getNews(3),getDocuments(3)]);
  const dateLocale=l==='uz'?'uz-UZ':l==='en'?'en-GB':'ru-RU';
  return <main className="public-main home-modern">
@@ -33,13 +35,13 @@ export default async function HomePage({params}:{params:Promise<{locale:string}>
 
      <p className="hero-privacy"><ShieldCheck size={18} aria-hidden="true"/><span>{t.privacy}</span></p>
     </div>
-    <ServiceHub locale={l}/>
+    <ServiceHub locale={l} supplementHref={supplementHref}/>
     <p className="hero-campus-caption"><span>{l==='uz'?'Bizning institut':l==='en'?'Our institute':'Наш институт'}</span>{l==='uz'?"SBUMIPTK · Toşkent":l==='en'?'SBUMIPTK · Tashkent':'СБУМИПТК · Ташкент'}</p>
    </div>
   </section>
   <section className="container-main grid gap-3 py-6 sm:grid-cols-2" aria-label={l==="ru"?"Порталы преподавателей":l==="uz"?"Oʻqituvchilar portallari":"Faculty portals"}>
    {[
-     {href:"/supplements",title:portalText[l].openPortal,description:portalText[l].teacherHelp},
+     {href:supplementHref,title:portalText[l].openPortal,description:portalText[l].teacherHelp},
      {href:"/faculty-ranking",title:rankingCopy[l].title,description:rankingCopy[l].intro},
    ].map(item=><Link href={item.href} key={item.href} className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--primary-light)]">
     <div><h2 className="font-bold text-[var(--foreground)]">{item.title}</h2><p className="mt-1 text-sm text-[var(--muted)]">{item.description}</p></div>

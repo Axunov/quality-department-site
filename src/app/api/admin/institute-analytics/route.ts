@@ -1,17 +1,23 @@
+import { revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminMfa } from "@/lib/adminSecurity";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { aggregateWorkbook } from "@/lib/institute/import";
-import { activeInstituteSnapshot } from "@/lib/institute/data";
+import { activeInstituteSnapshot, instituteAnalyticsTag } from "@/lib/institute/data";
 
 export const runtime="nodejs";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
 const isKind=(v:unknown):v is "students"|"staff"=>v==="students"||v==="staff";
 const originOk=(request:NextRequest)=>request.headers.get("origin")===request.nextUrl.origin;
 const idValue=(value:unknown)=>typeof value==="string"&&/^\d{1,18}$/.test(value)?value:null;
-const rpcResult=(status:unknown,error:unknown,payload?:unknown)=>status==="ok"&&!error?reply({payload}):
-  ["stale","old","unchanged"].includes(String(status))?reply({error:status},409):
-  status==="invalid"?reply({error:"file"},400):reply({error:"save"},503);
+function rpcResult(status: unknown, error: unknown, payload?: unknown) {
+  if (status === "ok" && !error) {
+    revalidateTag(instituteAnalyticsTag, { expire: 0 });
+    return reply({ payload });
+  }
+  if (["stale", "old", "unchanged"].includes(String(status))) return reply({ error: status }, 409);
+  return status === "invalid" ? reply({ error: "file" }, 400) : reply({ error: "save" }, 503);
+}
 
 export async function GET(request:NextRequest){
   if(!await requireAdminMfa())return reply({error:"session"},403);

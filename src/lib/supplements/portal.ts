@@ -16,6 +16,10 @@ export function supplementLocale(value: string): SupplementLocale {
   return value === "en" || value === "uz" ? value : "ru";
 }
 
-export function portalPath(locale: SupplementLocale, area?: PortalArea | "demo" | "documents") {
-  return `/${locale}/supplement-portal${area ? "/" + area : ""}`;
+export function portalRoute(area?: PortalArea | "demo" | "documents") {
+  return `/supplement-portal${area ? "/" + area : ""}`;
+}
+
+export function portalPath(locale: SupplementLocale, area?: Parameters<typeof portalRoute>[0]) {
+  return `/${locale}${portalRoute(area)}`;
 }

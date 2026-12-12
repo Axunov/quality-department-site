@@ -1,8 +1,10 @@
 "use client";
 
+import { Link } from "@/i18n/routing";
+
 import { CheckCircle2, ClipboardList, Inbox, RefreshCw, Search, Settings2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { areaRole, portalAreas, portalPath, type PortalArea } from "@/lib/supplements/portal";
+import { areaRole, portalAreas, portalRoute, type PortalArea } from "@/lib/supplements/portal";
 import { getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
 import { createWorkspaceClient, evidenceUrl, uploadEvidence, workspaceRpc, type Upload } from "@/lib/supplements/workspace-api";
 import type { Inputs, Mutation, Run, State, Status } from "@/lib/supplements/workspace-types";
@@ -142,11 +144,11 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     : <p>{t("loading")}</p>;
   else if (wrongArea) content = <div className={styles.stack}>
     <p className={styles.notice}>{copy.roleMismatch}</p>
-    {ownArea && <a className={styles.textLink} href={portalPath(locale, ownArea)}>{copy[ownArea]}</a>}
+    {ownArea && <Link className={styles.textLink} href={portalRoute(ownArea)}>{copy[ownArea]}</Link>}
   </div>;
   else if (role !== "teacher" && accountRole !== role) content = <div className={styles.stack}>
     <p className={styles.notice}>{t("staffAccessMissing")}</p>
-    <a className={styles.textLink} href={portalPath(locale, ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</a>
+    <Link className={styles.textLink} href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>
     <Button disabled={busy} onClick={() => void work(() => refresh(identity))}>{t("retry")}</Button>
   </div>;
   else if (!state.profile) content = <form className={styles.stack} onSubmit={event => {
@@ -160,7 +162,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     </div><Button primary disabled={busy}>{t("activate")}</Button>
   </form>;
   else if (!state.profile.active) content = <p className={styles.notice}>{t("pending")}</p>;
-  else if (area === "registration") content = <a className={styles.textLink} href={portalPath(locale, ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</a>;
+  else if (area === "registration") content = <Link className={styles.textLink} href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>;
   else if (state.staff_email_confirmation_required) content = <p className={styles.notice}>{t("emailUnconfirmed")}</p>;
   else {
     const profile = state.profile;

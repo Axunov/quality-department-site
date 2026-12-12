@@ -1,4 +1,5 @@
 import "server-only";
+import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Staff, Students } from "./types";
 
@@ -12,14 +13,28 @@ export async function activeInstituteSnapshot(db:ReturnType<typeof createAdminCl
  return rows.order("as_of",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle();
 }
 
+export const instituteAnalyticsTag = "public-institute-analytics";
+
+const loadPublicSnapshot = unstable_cache(async (kind: "students" | "staff") => {
+  const db = createAdminClient();
+  const current = await activeInstituteSnapshot(db, kind);
+  if (current.error) throw current.error;
+  const date = current.data?.as_of;
+  const previous = date ? await db.from("institute_analytics_snapshots").select("payload")
+    .eq("kind", kind).lt("as_of", date).order("as_of", { ascending: false })
+    .order("id", { ascending: false }).limit(1).maybeSingle() : null;
+  return { current: current.data?.payload ?? null, previous: previous?.data?.payload ?? null };
+}, ["public-institute-snapshot"], { revalidate: 120, tags: [instituteAnalyticsTag] });
+
 export async function instituteSnapshots() {
-  try {
-    const db=createAdminClient();
-    const [students,staff]=await Promise.all([activeInstituteSnapshot(db,"students"),activeInstituteSnapshot(db,"staff")]);
-    const previous=(kind:"students"|"staff",date:string|undefined)=>date
-      ? db.from("institute_analytics_snapshots").select("payload").eq("kind",kind).lt("as_of",date).order("as_of",{ascending:false}).order("id",{ascending:false}).limit(1).maybeSingle()
-      : null;
-    const [previousStudents,previousStaff]=await Promise.all([previous("students",students.data?.as_of),previous("staff",staff.data?.as_of)]);
-    return {students:(students.data?.payload??null) as Students|null,staff:(staff.data?.payload??null) as Staff|null,previousStudents:(previousStudents?.data?.payload??null) as Students|null,previousStaff:(previousStaff?.data?.payload??null) as Staff|null,error:Boolean(students.error||staff.error)};
-  } catch { return {students:null,staff:null,previousStudents:null,previousStaff:null,error:true}; }
+  const [students, staff] = await Promise.allSettled([loadPublicSnapshot("students"), loadPublicSnapshot("staff")]);
+  const studentData = students.status === "fulfilled" ? students.value : null;
+  const staffData = staff.status === "fulfilled" ? staff.value : null;
+  return {
+    students: (studentData?.current ?? null) as Students | null,
+    previousStudents: (studentData?.previous ?? null) as Students | null,
+    staff: (staffData?.current ?? null) as Staff | null,
+    previousStaff: (staffData?.previous ?? null) as Staff | null,
+    error: !studentData || !staffData,
+  };
 }
