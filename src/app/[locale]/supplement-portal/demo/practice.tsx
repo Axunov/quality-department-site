@@ -5,7 +5,7 @@ import { allowedScoreChoices, maxFacultyScore, totalFacultyScore, type Scores } 
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
 import { CriterionChecklist, SectionCards } from "../document-checklist";
-import styles from "../supplements.module.css";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 export default function Practice({ locale }: { locale: SupplementLocale }) {
   const t = facultyCopy[locale];

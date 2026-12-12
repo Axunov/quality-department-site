@@ -9,7 +9,7 @@ import { areaRole, portalAreas, portalPath, type PortalArea } from "@/lib/supple
 import { getSupplementCopy, portalText, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
 import { detectEvidenceFile, documentAccept } from "@/lib/supplements/documents";
 import { CriterionChecklist, SectionCards, type Criterion } from "./document-checklist";
-import styles from "./supplements.module.css";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 type Copy = ReturnType<typeof getSupplementCopy>;
 type Role = "teacher" | "admin" | "expert" | "council" | "accountant";

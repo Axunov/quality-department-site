@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { facultyRubric, facultySections, sectionMax, sectionScore, type Scores } from "@/lib/supplements/faculty";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import styles from "./supplements.module.css";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 export type Criterion = typeof facultyRubric[number];
 

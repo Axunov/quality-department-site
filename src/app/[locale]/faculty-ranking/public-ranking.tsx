@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import styles from "./ranking.module.css";
+import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Period = {id:string; label:string; published_at:string; publication_ref:string|null};
 type Row = {name:string; department:string; faculty:string; place:number; total:number};

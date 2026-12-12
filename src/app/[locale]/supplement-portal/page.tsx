@@ -4,8 +4,8 @@ import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { academicYear, facultyRubric, facultySections, maxFacultyScore, sectionMax } from "@/lib/supplements/faculty";
 import { portalPath, supplementLocale } from "@/lib/supplements/portal";
-import { Languages, StaffCards } from "./portal-parts";
-import styles from "./supplements.module.css";
+import { StaffCards } from "./portal-parts";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -24,7 +24,6 @@ export default async function PortalHome({ params }: Props) {
   const p = portalText[locale];
   const c = getSupplementCopy(locale);
   return <main className={`${styles.portalMain} ${styles.page}`}>
-    <div className={styles.tools}><Languages locale={locale} /></div>
     <section className={styles.publicHero}>
       <div className={styles.publicHeroIntro}>
         <span className={styles.yearLabel}>{academicYear}</span>

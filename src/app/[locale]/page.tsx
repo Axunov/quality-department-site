@@ -37,14 +37,15 @@ export default async function HomePage({params}:{params:Promise<{locale:string}>
     <p className="hero-campus-caption"><span>{l==='uz'?'Bizning institut':l==='en'?'Our institute':'Наш институт'}</span>{l==='uz'?"SBUMIPTK · Toşkent":l==='en'?'SBUMIPTK · Tashkent':'СБУМИПТК · Ташкент'}</p>
    </div>
   </section>
-  <div className="container-main flex flex-wrap gap-3 py-5">
-   <Link href="/supplements" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0b3b78] px-5 py-3 font-semibold !text-white hover:bg-[#0e4e9e]">
-    {portalText[l].openPortal}<ArrowUpRight size={18} aria-hidden />
-   </Link>
-   <Link href="/faculty-ranking" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#145845] px-5 py-3 font-semibold !text-white hover:bg-[#104737]">
-    {rankingCopy[l].title}<ArrowUpRight size={18} aria-hidden />
-   </Link>
-  </div>
+  <section className="container-main grid gap-3 py-6 sm:grid-cols-2" aria-label={l==="ru"?"Порталы преподавателей":l==="uz"?"Oʻqituvchilar portallari":"Faculty portals"}>
+   {[
+     {href:"/supplements",title:portalText[l].openPortal,description:portalText[l].teacherHelp},
+     {href:"/faculty-ranking",title:rankingCopy[l].title,description:rankingCopy[l].intro},
+   ].map(item=><Link href={item.href} key={item.href} className="flex items-start justify-between gap-4 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 hover:border-[var(--primary-light)]">
+    <div><h2 className="font-bold text-[var(--foreground)]">{item.title}</h2><p className="mt-1 text-sm text-[var(--muted)]">{item.description}</p></div>
+    <ArrowUpRight size={20} className="shrink-0" aria-hidden />
+   </Link>)}
+  </section>
   <HomeEditorNote locale={l}/>
   <div className="container-main home-publications">
   <Reveal><section className="home-publication-section" aria-labelledby="home-news"><div className="section-heading"><div><p className="section-eyebrow">{t.centre}</p><h2 id="home-news" className="mt-2 text-3xl font-bold tracking-tight">{t.news}</h2></div><Link href="/news" className="text-sm font-semibold text-blue-700">{t.allNews} →</Link></div>
