@@ -1,6 +1,6 @@
 import "server-only";
 import type { SupplementLocale } from "./copy";
-import { portalPath } from "./portal";
+import { portalPath, portalRoute } from "./portal";
 
 function httpsOrigin(value?: string) {
   if (!value || !URL.canParse(value)) return;
@@ -10,6 +10,10 @@ function httpsOrigin(value?: string) {
 
 export function supplementPortalTarget(locale: SupplementLocale) {
   return (httpsOrigin(process.env.SUPPLEMENTS_PORTAL_ORIGIN) ?? "") + portalPath(locale);
+}
+
+export function supplementPortalLink(locale: SupplementLocale) {
+  return httpsOrigin(process.env.SUPPLEMENTS_PORTAL_ORIGIN) ? supplementPortalTarget(locale) : portalRoute();
 }
 
 export function supplementBackend() {

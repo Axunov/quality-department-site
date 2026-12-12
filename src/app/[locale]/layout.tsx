@@ -3,6 +3,7 @@ import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing } from "@/i18n/routing";
 
+import { supplementPortalLink } from "@/lib/supplements/portal-config";
 import SiteChrome from "@/components/layout/SiteChrome";
 import type { Metadata } from "next";
 import "../globals.css";
@@ -100,7 +101,7 @@ export default async function LocaleLayout({
         <ScrollProgressBar/>
         <a href="#main-content" className="skip-link">{skipLabel}</a>
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <SiteChrome><div id="main-content" tabIndex={-1}>{children}</div></SiteChrome>
+          <SiteChrome supplementHref={supplementPortalLink(locale)}><div id="main-content" tabIndex={-1}>{children}</div></SiteChrome>
         </NextIntlClientProvider>
       </body>
     </html>

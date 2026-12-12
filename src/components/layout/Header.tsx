@@ -18,7 +18,7 @@ import QuickSearch from "@/components/search/QuickSearch";
 import { portalLocale, portalUI } from "@/data/portal";
 import { useEffect, useRef, useState } from "react";
 
-export function Header() {
+export function Header({ supplementHref }: { supplementHref: string }) {
   const tr = (text: string) => surveyText(currentLocale, text);
 
   const t = useTranslations("Header");
@@ -75,22 +75,22 @@ export function Header() {
   { href: "/employees", label: t("employees") },
   { href: "/news", label: t("news") },
   { href: "/accreditation", label: t("accreditation") },
-  { href: "/supplements", label: supplementMenu[currentLocale] },
+  { href: supplementHref, label: supplementMenu[currentLocale] },
   { href: "/faculty-ranking", label: rankingCopy[currentLocale].title },
   { href: "/contacts", label: t("contacts") },
   ];
 
   const main = navItems.slice(0,4);
-  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation","/supplements","/faculty-ranking"].includes(item.href));
+  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation",supplementHref,"/faculty-ranking"].includes(item.href));
   const resources = navItems.filter(item => ["/news","/employees","/contacts"].includes(item.href));
-  const isActive = (href:string) => (href === "/supplements" && (pathname === "/supplement-portal" || pathname.startsWith("/supplement-portal/"))) || pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
+  const isActive = (href:string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   const sections = [[portal.services,services],[portal.quality,portalItems],[portal.resources,resources]] as const;
 
   return (
     <header ref={headerRef} className="site-header qd-glass-bar sticky top-0 z-50 border-b">
       <div className="container-main">
         <div className="flex items-center justify-between gap-3 py-3 lg:gap-5 masthead-row">
-          <Link href="/" locale={locale} className="flex min-w-0 items-center gap-3 lg:gap-4">
+          <Link href="/" className="flex min-w-0 items-center gap-3 lg:gap-4">
             <Image
               src="/images/logo.webp"
               alt={tr("Логотип института")}
@@ -139,7 +139,6 @@ export function Header() {
               <Link
                 key={item.href}
                 href={item.href}
-                locale={locale}
                 aria-current={active ? "page" : undefined}
                 className={`inline-flex min-h-11 items-center rounded-xl px-2.5 transition xl:px-3 ${
                   active
@@ -179,8 +178,7 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  locale={locale}
-                  onClick={() => setMenuOpen(false)}
+                    onClick={() => setMenuOpen(false)}
                   className={`rounded-xl px-4 py-3 ${pathname === item.href ? "bg-[#0b3b78] text-white" : "text-slate-700 hover:bg-blue-50"}`}
                 >
                   {item.label}
@@ -188,7 +186,7 @@ export function Header() {
               ))}
               {sections.map(([label,items])=><details key={label} className="rounded-xl border border-slate-200 px-2">
                 <summary className="cursor-pointer px-2 py-3 font-bold">{label}</summary>
-                <div className="grid pb-2">{items.map(item=><Link key={item.href} href={item.href} locale={locale} onClick={()=>setMenuOpen(false)} aria-current={isActive(item.href)?"page":undefined} className="rounded-lg px-2 py-2.5 text-slate-700 hover:bg-blue-50">{item.label}</Link>)}</div>
+                <div className="grid pb-2">{items.map(item=><Link key={item.href} href={item.href} onClick={()=>setMenuOpen(false)} aria-current={isActive(item.href)?"page":undefined} className="rounded-lg px-2 py-2.5 text-slate-700 hover:bg-blue-50">{item.label}</Link>)}</div>
               </details>)}
             </nav>
             <div className="mt-3 border-t border-slate-100 pt-3">

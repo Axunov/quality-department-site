@@ -33,7 +33,7 @@ const routes=[
  ["/accreditation/login","/accreditation?type=complex","/accreditation?type=special"],
 ] as const;
 
-export function ServiceHub({locale}:{locale:string}){
+export function ServiceHub({locale,supplementHref}:{locale:string;supplementHref:string}){
  const language=locale==="uz"||locale==="en"?locale:"ru";
  const t=copy[language];
  const [role,setRole]=useState(0);
@@ -45,7 +45,7 @@ export function ServiceHub({locale}:{locale:string}){
    </div>
    <div key={role} className="role-actions step-enter" aria-live="polite">
     {t.actions[role].map((label,index)=><Reveal key={label} delayMs={index*60}><Link href={routes[role][index]}><span>{label}</span><ArrowUpRight size={17} aria-hidden="true"/></Link></Reveal>)}
-    {(role===1||role===3)&&<>{[["/supplements",supplementMenu[language]],["/faculty-ranking",rankingCopy[language].title]].map(([href,label])=>
+    {(role===1||role===3)&&<>{[[supplementHref,supplementMenu[language]],["/faculty-ranking",rankingCopy[language].title]].map(([href,label])=>
       <Reveal key={href}><Link href={href}><span>{label}</span><ArrowUpRight size={17} aria-hidden="true"/></Link></Reveal>)}</>}
    </div>
    <div className="role-footer"><Link href="/surveys">{t.all}</Link><Link href="/monitoring">{t.results}</Link></div>

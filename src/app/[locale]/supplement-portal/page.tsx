@@ -1,10 +1,11 @@
+import { Link } from "@/i18n/routing";
 import { ArrowDown, ArrowUpRight, BookOpen, ClipboardList, GraduationCap, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { academicYear, facultyRubric, facultySections, maxFacultyScore, sectionMax } from "@/lib/supplements/faculty";
-import { portalPath, supplementLocale } from "@/lib/supplements/portal";
+import { portalPath, portalRoute, supplementLocale } from "@/lib/supplements/portal";
 import { StaffCards } from "./portal-parts";
 import { supplementStyles as styles } from "@/components/portals/styles";
 
@@ -34,8 +35,8 @@ export default async function PortalHome({ params }: Props) {
         <h1 className="text-white">{t.heading}</h1>
         <p className="max-w-lg text-slate-200">{t.intro}</p>
         <div className="mt-6 flex flex-wrap gap-2 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-2 [&_a]:rounded-lg [&_a]:border [&_a]:border-white/35 [&_a]:px-3.5 [&_a]:py-2 [&_a]:text-sm [&_a]:font-semibold [&_a]:text-white [&_a]:hover:bg-white/15 [&_a:first-child]:bg-white [&_a:first-child]:!text-[#0d2748]">
-          <a href={portalPath(locale,"teacher")}><GraduationCap size={18} aria-hidden />{p.teacher}</a>
-          <a href={portalPath(locale,"registration")}>{p.registration}</a>
+          <Link href={portalRoute("teacher")}><GraduationCap size={18} aria-hidden />{p.teacher}</Link>
+          <Link href={portalRoute("registration")}>{p.registration}</Link>
           <a href="#staff">{p.staff}<ArrowDown size={16} aria-hidden /></a>
         </div>
       </div>
@@ -49,8 +50,8 @@ export default async function PortalHome({ params }: Props) {
       </aside>
     </section>
     <div className={styles.portalResources}>
-      <a href={portalPath(locale,"documents")}><BookOpen size={20} aria-hidden /><strong>{t.rubric}</strong><ArrowUpRight size={16} aria-hidden /></a>
-      <a href={portalPath(locale,"demo")}><ClipboardList size={20} aria-hidden /><strong>{t.demo}</strong><ArrowUpRight size={16} aria-hidden /></a>
+      <Link href={portalRoute("documents")}><BookOpen size={20} aria-hidden /><strong>{t.rubric}</strong><ArrowUpRight size={16} aria-hidden /></Link>
+      <Link href={portalRoute("demo")}><ClipboardList size={20} aria-hidden /><strong>{t.demo}</strong><ArrowUpRight size={16} aria-hidden /></Link>
     </div>
     <StaffCards locale={locale} />
   </main>;

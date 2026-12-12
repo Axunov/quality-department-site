@@ -1,6 +1,7 @@
+import { Link } from "@/i18n/routing";
 import { ArrowUpRight, Building2, ClipboardCheck, GraduationCap, Landmark, ReceiptText, UserRoundCog, UserRoundPlus } from "lucide-react";
 import { portalText, type SupplementLocale } from "@/lib/supplements/copy";
-import { portalPath, type PortalArea } from "@/lib/supplements/portal";
+import { portalRoute, type PortalArea } from "@/lib/supplements/portal";
 import { supplementStyles as styles } from "@/components/portals/styles";
 
 const icons = {
@@ -15,12 +16,12 @@ export function StaffCards({ locale }: { locale: SupplementLocale }) {
     <div className={styles.roleGrid}>
       {(["commission","council","accounting","administration"] as const).map(area => {
         const Icon = icons[area];
-        return <a key={area} className={styles.roleCard} href={portalPath(locale, area)}>
+        return <Link key={area} className={styles.roleCard} href={portalRoute(area)}>
           <span className={styles.cardIcon}><Icon size={22} aria-hidden /></span>
           <h3>{t[area]}</h3>
           <p>{t[`${area}Help`]}</p>
           <span className={styles.cardAction}><ArrowUpRight size={16} aria-hidden /></span>
-        </a>;
+        </Link>;
       })}
     </div>
   </section>;

@@ -1,7 +1,8 @@
+import { Link } from "@/i18n/routing";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { portalText } from "@/lib/supplements/copy";
-import { portalAreas, portalPath, supplementLocale } from "@/lib/supplements/portal";
+import { portalAreas, portalRoute, supplementLocale } from "@/lib/supplements/portal";
 import { supplementBackend } from "@/lib/supplements/portal-config";
 import { Workspace } from "../workspace";
 import { CabinetIcon } from "../portal-parts";
@@ -34,7 +35,7 @@ export default async function CabinetPage(props: Props) {
   const backend = supplementBackend();
   return <main className={`${styles.portalMain} ${styles.page}`}>
     <div className={styles.tools}>
-      <a className={styles.textLink} href={portalPath(locale)}>{t.home}</a>
+      <Link className={styles.textLink} href={portalRoute()}>{t.home}</Link>
     </div>
     <section className={styles.cabinetHero}>
       <CabinetIcon area={area} />
@@ -43,11 +44,11 @@ export default async function CabinetPage(props: Props) {
     </section>
     {backend ? <Workspace {...backend} locale={locale} area={area} /> : <>
       <p className={styles.notice} role="status">{t.unavailable}</p>
-      <a className={`${styles.primary}`} href={portalPath(locale, "demo")}>{facultyCopy[locale].demo}</a>
+      <Link className={`${styles.primary}`} href={portalRoute("demo")}>{facultyCopy[locale].demo}</Link>
     </>}
     {area === "teacher" && <div className={styles.row}>
-      <a className={styles.textLink} href={portalPath(locale, "registration")}>{t.registration}</a>
-      <a className={styles.textLink} href={portalPath(locale, "documents")}>{facultyCopy[locale].rubric}</a>
+      <Link className={styles.textLink} href={portalRoute("registration")}>{t.registration}</Link>
+      <Link className={styles.textLink} href={portalRoute("documents")}>{facultyCopy[locale].rubric}</Link>
     </div>}
   </main>;
 }
