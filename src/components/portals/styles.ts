@@ -84,7 +84,6 @@ export const supplementStyles = {
 export const rankingStyles = {
   panel, button, primary, field, row, stack, muted, notice, error, tag,
   main:"container-main py-5 sm:py-8",
-  hero:`${titlePanel} mb-4 flex items-center justify-between gap-5 [&>svg]:hidden sm:[&>svg]:block [&>svg]:shrink-0 [&_h1]:my-1 [&_h1]:text-3xl [&_h1]:font-extrabold sm:[&_h1]:text-4xl [&_p]:text-[var(--muted)]`,
   session:"my-4 flex flex-wrap items-center justify-between gap-3",
   tableHeader:"flex flex-wrap items-center justify-between gap-3",
   tableScroll:table,
