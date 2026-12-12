@@ -196,7 +196,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
             <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
 
           </div>
-          {role === "teacher" ? <button type="button" className={`${styles.button} ${styles.primary} ${styles.caseButton}`}
+          {role === "teacher" ? <button type="button" className={`${styles.primary} ${styles.caseButton}`}
             aria-pressed={selected === "new"} disabled={busy} onClick={() => selectCase("new")}>{t("newCase")}</button> : <>
             <p className={styles.registryCount}>{t("registryOpen")} <strong>{pendingCount}</strong></p>
             <label className={styles.registrySearch}><Search size={16} aria-hidden />

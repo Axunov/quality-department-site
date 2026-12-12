@@ -70,7 +70,7 @@ export function EvidenceEditor({ locale, savedNote, attached, busy, onDirty, sav
     </ul>}
     {invalid && <p className={styles.error} role="alert">{c("fileError")}</p>}
     <div className={styles.row}>
-      <Button disabled={busy || !dirty}>{c("save")}</Button>
+      <Button primary disabled={busy || !dirty}>{c("save")}</Button>
       {dirty && <span role="status" className={styles.help}>{ui.unsaved}</span>}
     </div>
   </form>;

@@ -37,7 +37,7 @@ export function People({ locale, users, run, busy }: { locale: SupplementLocale;
           {(["teacher","expert","council","accountant"] as const).map(role => <option key={role} value={role}>{t(role)}</option>)}
         </select></Field>
         <label className={styles.check}><input type="checkbox" name="active" defaultChecked={person.active} />{t("enabled")}</label>
-        <Button disabled={busy}>{t("save")}</Button>
+        <Button primary disabled={busy}>{t("save")}</Button>
       </div>}
     </form>)}</div>
   </details>;

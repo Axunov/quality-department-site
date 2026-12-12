@@ -115,7 +115,7 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
       <Field label={c("comments")}><textarea name="note" maxLength={2000} value={draft.note} onChange={e => changeDraft({note:e.target.value})} /></Field>
       <div className={styles.row}>
         <Button primary name="action" value="review" disabled={busy || stale}>{t.conclusion}</Button>
-        <Button name="action" value="save_review" disabled={busy || stale}>{c("saveReviewDraft")}</Button>
+        <Button primary name="action" value="save_review" disabled={busy || stale}>{c("saveReviewDraft")}</Button>
         <Button name="action" value="revision" disabled={busy || stale}>{c("returnCase")}</Button>
       </div>
     </div>

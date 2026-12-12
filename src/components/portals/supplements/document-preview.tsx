@@ -6,7 +6,7 @@ import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs
 import { detectEvidenceFile } from "@/lib/supplements/documents";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
-import { portalUi } from "@/components/portals/styles";
+import { supplementStyles as styles } from "@/components/portals/styles";
 
 type Content = { kind: "pdf"; document: PDFDocumentProxy } | { kind: "image"; url: string };
 type Props = {
@@ -112,12 +112,12 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
         <h2 id={id} className="flex items-center gap-2 text-base font-bold"><FileText size={18} aria-hidden />{t.preview}</h2>
         <p className="mt-1 break-words text-sm text-[var(--muted)]">{title}</p>
       </div>
-      <button type="button" className={portalUi.button} onClick={() => void download()}><Download size={17} aria-hidden />{t.download}</button>
-      <button type="button" className={portalUi.button} aria-label={t.close} autoFocus onClick={() => dialog.current?.close()}><X size={17} aria-hidden /></button>
+      <button type="button" className={styles.primary} onClick={() => void download()}><Download size={17} aria-hidden />{t.download}</button>
+      <button type="button" className={styles.button} aria-label={t.close} autoFocus onClick={() => dialog.current?.close()}><X size={17} aria-hidden /></button>
       {content?.kind === "pdf" && !failed && <div className="flex w-full items-center justify-center gap-3 pt-2">
-        <button type="button" className={portalUi.button} aria-label={t.previous} disabled={page <= 1} onClick={() => setPage(page-1)}><ChevronLeft size={17} aria-hidden /></button>
+        <button type="button" className={styles.button} aria-label={t.previous} disabled={page <= 1} onClick={() => setPage(page-1)}><ChevronLeft size={17} aria-hidden /></button>
         <span role="status" className="text-sm tabular-nums">{t.page} {page} / {content.document.numPages}</span>
-        <button type="button" className={portalUi.button} aria-label={t.next} disabled={page >= content.document.numPages} onClick={() => setPage(page+1)}><ChevronRight size={17} aria-hidden /></button>
+        <button type="button" className={styles.button} aria-label={t.next} disabled={page >= content.document.numPages} onClick={() => setPage(page+1)}><ChevronRight size={17} aria-hidden /></button>
       </div>}
     </div>
     <div className="grid min-h-32 justify-items-center gap-3 bg-[var(--surface-soft)] p-3 sm:p-5">
