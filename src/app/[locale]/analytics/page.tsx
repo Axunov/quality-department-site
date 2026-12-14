@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUpRight, BookOpen, Database, GraduationCap, Presentation } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { analyticsCopy, analyticsLanguage, snapshotDate } from "@/lib/institute/copy";
+import { analyticsCopy, analyticsLanguage, instituteNumberLocale, snapshotDate } from "@/lib/institute/copy";
 import { instituteSnapshots } from "@/lib/institute/data";
 import { StaffCharts, StudentCharts } from "@/components/institute/InstituteCharts";
 import styles from "./analytics.module.css";
@@ -8,7 +8,7 @@ import styles from "./analytics.module.css";
 export const dynamic = "force-dynamic";
 
 const localCopy = {
-  ru: { source: "Источник данных HEMIS", sections: "Разделы аналитики", students: "Студенты", staff: "Преподаватели" },
+  ru: { source: "Данные HEMIS", sections: "Разделы аналитики", students: "Студенты", staff: "Преподаватели" },
   uz: { source: "Ma’lumot manbasi HEMIS", sections: "Tahlil boʻlimlari", students: "Talabalar", staff: "Oʻqituvchilar" },
   en: { source: "Data source HEMIS", sections: "Analytics sections", students: "Students", staff: "Teaching staff" },
 };
@@ -18,7 +18,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ loca
   const t = analyticsCopy[lang];
   const labels = localCopy[lang];
   const { students, staff, previousStudents, previousStaff, error } = await instituteSnapshots();
-  const number = new Intl.NumberFormat(lang);
+  const number = new Intl.NumberFormat(instituteNumberLocale(lang));
   const summaries = [
     { id: "students", label: t.total, data: students, Icon: GraduationCap },
     { id: "staff", label: t.staffTotal, data: staff, Icon: Presentation },

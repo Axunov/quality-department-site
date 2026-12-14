@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { Language } from "@/lib/institute/copy";
+import { instituteNumberLocale, type Language } from "@/lib/institute/copy";
 
 export const CHART_COLORS = ["#326de0", "#087f72", "#a46e21", "#64768d"];
 export type Series = { label: string; color: string };
@@ -15,8 +15,8 @@ const copy = {
 };
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const number = (v: number, lang: Language) => new Intl.NumberFormat(lang).format(v);
-const percent = (v: number, total: number, lang: Language) => new Intl.NumberFormat(lang, { style:"percent", maximumFractionDigits:1 }).format(total ? v / total : 0);
+const number = (v: number, lang: Language) => new Intl.NumberFormat(instituteNumberLocale(lang)).format(v);
+const percent = (v: number, total: number, lang: Language) => new Intl.NumberFormat(instituteNumberLocale(lang), { style:"percent", maximumFractionDigits:1 }).format(total ? v / total : 0);
 
 function useSelection(fallback: number) {
   const [hover, setHover] = useState<number | null>(null);

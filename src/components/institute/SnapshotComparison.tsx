@@ -1,6 +1,6 @@
 import { ChevronDown, GitCompareArrows } from "lucide-react";
 import { AreaTrend } from "./AreaTrend";
-import type { Language } from "@/lib/institute/copy";
+import { instituteNumberLocale, type Language } from "@/lib/institute/copy";
 import type { Snapshot } from "@/lib/institute/types";
 import { compareSnapshots } from "@/lib/institute/snapshotComparison";
 
@@ -12,9 +12,9 @@ const copy = {
 
 export function SnapshotComparison({lang,current,previous,publicView = false}:{lang:Language;current:Snapshot;previous:Snapshot|null;publicView?:boolean}){
   const t=copy[lang],comparison=compareSnapshots(current,previous);
-  const num=new Intl.NumberFormat(lang);
+  const num=new Intl.NumberFormat(instituteNumberLocale(lang));
   const date=(value:string)=>new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"}).format(new Date(value+"T00:00:00Z"));
-  const percent=new Intl.NumberFormat(lang,{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"});
+  const percent=new Intl.NumberFormat(instituteNumberLocale(lang),{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"});
   return <details className={publicView ? "analytics-disclosure" : "campus-card"}>
     <summary className="cursor-pointer rounded font-bold focus-visible:outline-2 focus-visible:outline-offset-4">
       {publicView && <GitCompareArrows size={19} aria-hidden />}
@@ -29,7 +29,7 @@ export function SnapshotComparison({lang,current,previous,publicView = false}:{l
     {!comparison?<p className="mt-2 text-sm">{t.empty}</p>:
       <>
       {!publicView && <p className="snapshot-delta" data-delta={Math.sign(comparison.change)}>{t.change}: {percent.format(comparison.change/comparison.previousTotal)}</p>}
-      <AreaTrend label={t.title} locale={lang} points={[{label:date(comparison.previousDate),value:comparison.previousTotal},{label:date(comparison.currentDate),value:comparison.currentTotal}]}/>
+      <AreaTrend label={t.title} locale={instituteNumberLocale(lang)} points={[{label:date(comparison.previousDate),value:comparison.previousTotal},{label:date(comparison.currentDate),value:comparison.currentTotal}]}/>
       <table className="mt-4 w-full table-fixed text-left text-sm">
         <thead><tr className="border-b"><th scope="col" className="py-2">{t.period}</th><th scope="col" className="py-2 text-right">{t.total}</th></tr></thead>
         <tbody>

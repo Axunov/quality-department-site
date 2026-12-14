@@ -4,13 +4,13 @@
   --analytics-muted: var(--editorial-muted);
   --analytics-ink: var(--editorial-ink);
   color: var(--analytics-ink);
-  padding-block: clamp(1.25rem, 4vw, 3.4rem) 4rem;
+  padding-block: clamp(1.25rem, 4vw, 2.5rem) 4rem;
 }
 .hero {
   display: grid;
   align-items: stretch;
   gap: clamp(1.5rem, 4vw, 4rem);
-  padding: clamp(1.25rem, 4vw, 3rem);
+  padding: clamp(1.25rem, 4vw, 2.3rem);
   border-radius: 1.25rem 1.25rem 0 0;
   color: #f5f8fc;
   background: #10263e;
@@ -91,7 +91,7 @@
 .navigation a:hover, .navigation a:focus-visible { background: var(--surface-primary); }
 .notice { padding: 1rem 1.25rem; margin-block-start: 1.5rem; border: 1px solid var(--analytics-line); border-radius: .75rem; background: var(--analytics-surface); }
 
-.dashboard :global(.analytics-group) { display: grid; gap: 1rem; margin-block-start: clamp(2.1rem, 5vw, 4.5rem); scroll-margin-top: 9rem; }
+.dashboard :global(.analytics-group) { display: grid; gap: 1rem; margin-block-start: clamp(2.1rem, 5vw, 3rem); scroll-margin-top: 9rem; }
 .dashboard :global(.analytics-section-heading) {
   display: flex;
   align-items: center;
@@ -144,4 +144,14 @@
 
 @media (min-width: 59rem) {
   .hero:has(.overview) { grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); }
+}
+
+
+@media (max-width: 36rem) {
+  .dashboard :global(.analytics-metrics) { grid-template-columns: minmax(0, 1fr); }
+  .dashboard :global(.analytics-metrics > div) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding: .65rem .9rem;
+  }
 }

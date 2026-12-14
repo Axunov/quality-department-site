@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { ChevronDown, GraduationCap, Presentation, Table2 } from "lucide-react";
 import { SnapshotComparison } from "./SnapshotComparison";
 import { ageBands,modes,type Staff,type Students } from "@/lib/institute/types";
-import { analyticsCopy,departments,snapshotDate,type Language } from "@/lib/institute/copy";
+import { analyticsCopy,departments,instituteNumberLocale,snapshotDate,type Language } from "@/lib/institute/copy";
 import { CHART_COLORS, DonutChart, ProgrammeChart, StackChart } from "./InteractiveCharts";
 import titles from "@/lib/institute/programmeNames.json";
 
@@ -27,7 +27,7 @@ function SectionHeading({ type, title, children }: {
 }
 
 export function StudentCharts({ data, previous, lang }: { data: Students; previous: Students | null; lang: Language }) {
-  const t=analyticsCopy[lang], f=new Intl.NumberFormat(lang), sm=modes.filter(m=>m!=="other"||data.modes[m]>0);
+  const t=analyticsCopy[lang], f=new Intl.NumberFormat(instituteNumberLocale(lang)), sm=modes.filter(m=>m!=="other"||data.modes[m]>0);
   const series=sm.map(m=>({label:t[m],color:palette[modes.indexOf(m)]}));
   const genders=Object.entries(data.gender).filter(([g,v])=>g!=="unknown"||v>0) as [keyof Students["gender"],number][];
   const levelTotal = (level: "bachelor" | "master") => f.format(sum(data.programmes
@@ -61,8 +61,8 @@ export function StudentCharts({ data, previous, lang }: { data: Students; previo
 export function StaffCharts({ data, previous, lang }: { data: Staff; previous: Staff | null; lang: Language }) {
   const t = analyticsCopy[lang];
   const degrees = data.doctoral + data.candidates + data.otherDegree;
-  const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
-  const percent = new Intl.NumberFormat(lang, { style: "percent", maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(instituteNumberLocale(lang), { maximumFractionDigits: 1 });
+  const percent = new Intl.NumberFormat(instituteNumberLocale(lang), { style: "percent", maximumFractionDigits: 1 });
   return <section id="staff" className="analytics-group" aria-labelledby="staff-heading">
     <SectionHeading type="staff" title={t.staff}>
       {t.date} <time dateTime={data.asOf}>{snapshotDate(data.asOf, lang)}</time> <span aria-hidden>·</span> {t.positions} {number.format(data.positions)}
