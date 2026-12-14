@@ -46,12 +46,13 @@ export function DonutChart({ title, slices, lang }: { title: string; slices: Sli
   const total = sum(slices.map(s => s.value)), id = useId();
   const selection = useSelection(slices.findIndex(s => s.value > 0));
   const selected = slices[selection.active];
+  const spin: (Slice & { start: number; length: number })[] = [];
   let offset = 0;
-  const spin = slices.map(s => {
-    const length = total ? s.value / total * 100 : 0;
-    const start = offset; offset += length;
-    return { ...s, start, length };
-  });
+  for (const slice of slices) {
+    const length = total ? slice.value / total * 100 : 0;
+    spin.push({ ...slice, start: offset, length });
+    offset += length;
+  }
   return <section className="campus-card institute-chart qd-interactive-surface">
     <ChartHeader title={title} lang={lang} />
     <div className="institute-donut-layout">
