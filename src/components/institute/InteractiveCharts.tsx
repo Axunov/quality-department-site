@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { Language } from "@/lib/institute/copy";
+import { instituteNumberLocale, type Language } from "@/lib/institute/copy";
 
 export const CHART_COLORS = ["#326de0", "#087f72", "#a46e21", "#64768d"];
 export type Series = { label: string; color: string };
@@ -15,8 +15,8 @@ const copy = {
 };
 
 const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-const number = (v: number, lang: Language) => new Intl.NumberFormat(lang).format(v);
-const percent = (v: number, total: number, lang: Language) => new Intl.NumberFormat(lang, { style:"percent", maximumFractionDigits:1 }).format(total ? v / total : 0);
+const number = (v: number, lang: Language) => new Intl.NumberFormat(instituteNumberLocale(lang)).format(v);
+const percent = (v: number, total: number, lang: Language) => new Intl.NumberFormat(instituteNumberLocale(lang), { style:"percent", maximumFractionDigits:1 }).format(total ? v / total : 0);
 
 function useSelection(fallback: number) {
   const [hover, setHover] = useState<number | null>(null);
@@ -46,12 +46,13 @@ export function DonutChart({ title, slices, lang }: { title: string; slices: Sli
   const total = sum(slices.map(s => s.value)), id = useId();
   const selection = useSelection(slices.findIndex(s => s.value > 0));
   const selected = slices[selection.active];
+  const spin: (Slice & { start: number; length: number })[] = [];
   let offset = 0;
-  const spin = slices.map(s => {
-    const length = total ? s.value / total * 100 : 0;
-    const start = offset; offset += length;
-    return { ...s, start, length };
-  });
+  for (const slice of slices) {
+    const length = total ? slice.value / total * 100 : 0;
+    spin.push({ ...slice, start: offset, length });
+    offset += length;
+  }
   return <section className="campus-card institute-chart qd-interactive-surface">
     <ChartHeader title={title} lang={lang} />
     <div className="institute-donut-layout">

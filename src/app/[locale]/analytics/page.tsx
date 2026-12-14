@@ -1,18 +1,63 @@
+import { ArrowDown, ArrowUpRight, BookOpen, Database, GraduationCap, Presentation } from "lucide-react";
 import { Link } from "@/i18n/routing";
-import { analyticsCopy,analyticsLanguage } from "@/lib/institute/copy";
+import { analyticsCopy, analyticsLanguage, instituteNumberLocale, snapshotDate } from "@/lib/institute/copy";
 import { instituteSnapshots } from "@/lib/institute/data";
-import { StaffCharts,StudentCharts } from "@/components/institute/InstituteCharts";
-import { SnapshotComparison } from "@/components/institute/SnapshotComparison";
-export const dynamic="force-dynamic";
-export default async function AnalyticsPage({params}:{params:Promise<{locale:string}>}){
- const lang=analyticsLanguage((await params).locale),t=analyticsCopy[lang];
- const {students,staff,previousStudents,previousStaff,error}=await instituteSnapshots();
- return <main className="container-main space-y-9 py-8 sm:py-14">
-   <header className="campus-banner"><p className="section-eyebrow">HEMIS · SBUMIPTK</p><h1 className="mt-3 text-4xl font-black">{t.title}</h1><p className="mt-4 max-w-2xl">{t.lead}</p>
-     <nav className="mt-5 flex flex-wrap gap-2" aria-label={t.title}>{students&&<a className="campus-filter" href="#students">{t.students}</a>}{staff&&<a className="campus-filter" href="#staff">{t.staff}</a>}<Link className="campus-filter" href="/monitoring">{t.monitoring}</Link><Link className="campus-filter" href="/documents">{t.docs}</Link></nav>
-   </header>
-   {error&&<p role="status" className="campus-card">{t.unavailable}</p>}
-   {students?<><StudentCharts data={students} lang={lang}/><SnapshotComparison lang={lang} current={students} previous={previousStudents}/></>:!error&&<p className="campus-card">{t.students}: {t.empty}</p>}
-   {staff?<><StaffCharts data={staff} lang={lang}/><SnapshotComparison lang={lang} current={staff} previous={previousStaff}/></>:!error&&<p className="campus-card">{t.staff}: {t.empty}</p>}
- </main>;
+import { StaffCharts, StudentCharts } from "@/components/institute/InstituteCharts";
+import styles from "./analytics.module.css";
+
+export const dynamic = "force-dynamic";
+
+const localCopy = {
+  ru: { source: "Данные HEMIS", sections: "Разделы аналитики", students: "Студенты", staff: "Преподаватели" },
+  uz: { source: "Ma’lumot manbasi HEMIS", sections: "Tahlil boʻlimlari", students: "Talabalar", staff: "Oʻqituvchilar" },
+  en: { source: "Data source HEMIS", sections: "Analytics sections", students: "Students", staff: "Teaching staff" },
+};
+
+export default async function AnalyticsPage({ params }: { params: Promise<{ locale: string }> }) {
+  const lang = analyticsLanguage((await params).locale);
+  const t = analyticsCopy[lang];
+  const labels = localCopy[lang];
+  const { students, staff, previousStudents, previousStaff, error } = await instituteSnapshots();
+  const number = new Intl.NumberFormat(instituteNumberLocale(lang));
+  const summaries = [
+    { id: "students", label: t.total, data: students, Icon: GraduationCap },
+    { id: "staff", label: t.staffTotal, data: staff, Icon: Presentation },
+  ].filter(item => item.data !== null);
+
+  return <main className={`container-main ${styles.dashboard}`}>
+    <header className={styles.hero}>
+      <div className={styles.intro}>
+        <div className={styles.source}><Database size={16} aria-hidden />{labels.source}</div>
+        <h1>{t.title}</h1>
+        <p>{t.lead}</p>
+      </div>
+      {summaries.length > 0 && <div className={styles.overview} data-count={summaries.length}>
+        {summaries.map(({ id, label, data, Icon }) => data && (
+          <a href={`#${id}`} className={styles.headlineMetric} data-kind={id} key={id}>
+            <span className={styles.metricIcon}><Icon size={22} aria-hidden /><ArrowDown size={17} aria-hidden /></span>
+            <strong>{number.format(data.total)}</strong>
+            <span>{label}</span>
+            <time dateTime={data.asOf}>{t.date} {snapshotDate(data.asOf, lang)}</time>
+          </a>
+        ))}
+      </div>}
+    </header>
+
+    <nav className={styles.navigation} aria-label={labels.sections}>
+      <div>
+        {students && <a href="#students"><GraduationCap size={18} aria-hidden />{labels.students}</a>}
+        {staff && <a href="#staff"><Presentation size={18} aria-hidden />{labels.staff}</a>}
+      </div>
+      <div>
+        <Link href="/monitoring">{t.monitoring}<ArrowUpRight size={16} aria-hidden /></Link>
+        <Link href="/documents"><BookOpen size={17} aria-hidden />{t.docs}</Link>
+      </div>
+    </nav>
+
+    {error && <p className={styles.notice} role="status">{t.unavailable}</p>}
+    {students ? <StudentCharts data={students} previous={previousStudents} lang={lang} /> :
+      !error && <p className={styles.notice}>{t.students}. {t.empty}</p>}
+    {staff ? <StaffCharts data={staff} previous={previousStaff} lang={lang} /> :
+      !error && <p className={styles.notice}>{t.staff}. {t.empty}</p>}
+  </main>;
 }

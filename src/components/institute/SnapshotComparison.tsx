@@ -1,5 +1,6 @@
+import { ChevronDown, GitCompareArrows } from "lucide-react";
 import { AreaTrend } from "./AreaTrend";
-import type { Language } from "@/lib/institute/copy";
+import { instituteNumberLocale, type Language } from "@/lib/institute/copy";
 import type { Snapshot } from "@/lib/institute/types";
 import { compareSnapshots } from "@/lib/institute/snapshotComparison";
 
@@ -9,18 +10,26 @@ const copy = {
   en:{title:"Compare snapshots",period:"Snapshot date",total:"Headcount",change:"Change",empty:"Two comparable published snapshots are not available yet.",method:"Source: HEMIS. Comparison uses a previous date and the same counting rules. Student snapshots must be from the same academic year."},
 };
 
-export function SnapshotComparison({lang,current,previous}:{lang:Language;current:Snapshot;previous:Snapshot|null}){
+export function SnapshotComparison({lang,current,previous,publicView = false}:{lang:Language;current:Snapshot;previous:Snapshot|null;publicView?:boolean}){
   const t=copy[lang],comparison=compareSnapshots(current,previous);
-  const num=new Intl.NumberFormat(lang);
+  const num=new Intl.NumberFormat(instituteNumberLocale(lang));
   const date=(value:string)=>new Intl.DateTimeFormat(lang,{dateStyle:"medium",timeZone:"UTC"}).format(new Date(value+"T00:00:00Z"));
-  const percent=new Intl.NumberFormat(lang,{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"});
-  return <details className="campus-card">
-    <summary className="cursor-pointer rounded font-bold focus-visible:outline-2 focus-visible:outline-offset-4">{t.title}</summary>
-    <p className="mt-3 text-sm leading-6">{t.method}</p>
+  const percent=new Intl.NumberFormat(instituteNumberLocale(lang),{style:"percent",maximumFractionDigits:1,signDisplay:"exceptZero"});
+  return <details className={publicView ? "analytics-disclosure" : "campus-card"}>
+    <summary className="cursor-pointer rounded font-bold focus-visible:outline-2 focus-visible:outline-offset-4">
+      {publicView && <GitCompareArrows size={19} aria-hidden />}
+      {t.title}
+      {publicView && comparison && <span className="snapshot-delta" data-delta={Math.sign(comparison.change)}>
+        {percent.format(comparison.change / comparison.previousTotal)}
+      </span>}
+      {publicView && <ChevronDown size={17} className="analytics-chevron" aria-hidden />}
+    </summary>
+    <div>
+    <p className={publicView ? "text-sm leading-6" : "mt-3 text-sm leading-6"}>{t.method}</p>
     {!comparison?<p className="mt-2 text-sm">{t.empty}</p>:
       <>
-      <p className="snapshot-delta" data-delta={Math.sign(comparison.change)}>{t.change}: {percent.format(comparison.change/comparison.previousTotal)}</p>
-      <AreaTrend label={t.title} locale={lang} points={[{label:date(comparison.previousDate),value:comparison.previousTotal},{label:date(comparison.currentDate),value:comparison.currentTotal}]}/>
+      {!publicView && <p className="snapshot-delta" data-delta={Math.sign(comparison.change)}>{t.change}: {percent.format(comparison.change/comparison.previousTotal)}</p>}
+      <AreaTrend label={t.title} locale={instituteNumberLocale(lang)} points={[{label:date(comparison.previousDate),value:comparison.previousTotal},{label:date(comparison.currentDate),value:comparison.currentTotal}]}/>
       <table className="mt-4 w-full table-fixed text-left text-sm">
         <thead><tr className="border-b"><th scope="col" className="py-2">{t.period}</th><th scope="col" className="py-2 text-right">{t.total}</th></tr></thead>
         <tbody>
@@ -29,5 +38,6 @@ export function SnapshotComparison({lang,current,previous}:{lang:Language;curren
           <tr><th scope="row" className="py-2">{t.change}</th><td className="text-right font-bold">{comparison.change>0?"+":""}{num.format(comparison.change)}</td></tr>
         </tbody>
       </table></>}
+    </div>
   </details>;
 }
