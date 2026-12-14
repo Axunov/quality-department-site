@@ -2,7 +2,7 @@ import { ArrowUpRight, GraduationCap, Presentation, ClipboardCheck, ShieldCheck,
 import { Link } from "@/i18n/routing";
 import { portalRoles, portalUI, portalLocale } from "@/data/portal";
 
-const roles=[GraduationCap,Presentation,ClipboardCheck,ShieldCheck];
+const icons={student:GraduationCap,teacher:Presentation,accreditation:ClipboardCheck,admin:ShieldCheck};
 const copy={
  ru:{label:"Личные кабинеты",track:"Проверить статус обращения",all:"Все способы входа"},
  uz:{label:"Şaxsiy kabinetlar",track:"Murojaat holatini tekşiriş",all:"Barça kiriş usullari"},
@@ -17,7 +17,7 @@ export default function AccountGateway({locale,onNavigate}:{locale:string;onNavi
  }}>
   <summary className="account-trigger">{t.label} <span aria-hidden="true">⌄</span></summary>
   <div className="account-panel editorial-glass">
-   {portalRoles.map((role,i)=>{const Icon=roles[i], [label,description]=portalUI[l][role.id];return <Link key={role.id} href={role.href} className="account-option" onClick={e=>dismiss(e.currentTarget)}>
+   {portalRoles.map(role=>{const Icon=icons[role.id], [label,description]=portalUI[l][role.id];return <Link key={role.id} href={role.href} className="account-option" onClick={e=>dismiss(e.currentTarget)}>
     <span className="account-icon" data-account={role.id}><Icon size={18} aria-hidden="true"/></span><span><strong>{label}</strong><small>{description}</small></span>
    </Link>})}
    <Link href="/appeals#track" className="account-shortcut" onClick={e=>dismiss(e.currentTarget)}><Ticket size={17} aria-hidden="true"/>{t.track}</Link>

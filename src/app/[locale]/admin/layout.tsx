@@ -1,4 +1,6 @@
 "use client";
+import { accreditationEnabled } from "@/lib/accreditation/availability";
+
 import { learningLocale, learningQualityCopy } from "@/data/learningQualityCopy";
 
 import { Link, usePathname } from "@/i18n/routing";
@@ -108,16 +110,16 @@ export default function AdminLayout({
     { href: "/admin/surveys/learning-quality", label: learningQualityCopy[learningLocale(locale)].menu, icon: GraduationCap },
     { href: "/admin/tools/appeals", label: t.studentAppeals, icon: Mail, badge: unreadAppeals },
     { href: "/admin/hemis-quiz", label: t.hemisQuiz, icon: ListChecks },
-    { href: "/admin/accreditation", label: t.accreditation, icon: Landmark },
+    ...(accreditationEnabled ? [{ href: "/admin/accreditation", label: t.accreditation, icon: Landmark }] : []),
     { href: "/admin/security", label: t.security, icon: ShieldCheck },
     { href: "/admin/monitoring", label: t.monitoring, icon: BarChart3 },
     { href: "/admin/tools",  label: t.tools,  icon: Wrench,},
   ];
 
   const grouped = {
-    ru: ["Обзор и обращения", "Публикации", "Опросы и мониторинг", "Аккредитация и настройки"],
-    uz: ["Umumiy köriniş va murojaatlar", "Naşrlar", "Sörovlar va monitoring", "Akkreditatsiya va sozlamalar"],
-    en: ["Overview and appeals", "Publishing", "Surveys and monitoring", "Accreditation and settings"],
+    ru: ["Обзор и обращения", "Публикации", "Опросы и мониторинг", accreditationEnabled ? "Аккредитация и настройки" : "Настройки"],
+    uz: ["Umumiy köriniş va murojaatlar", "Naşrlar", "Sörovlar va monitoring", accreditationEnabled ? "Akkreditatsiya va sozlamalar" : "Sozlamalar"],
+    en: ["Overview and appeals", "Publishing", "Surveys and monitoring", accreditationEnabled ? "Accreditation and settings" : "Settings"],
   }[currentLocale];
   const groups = [
     menuItems.filter(item => item.href === "/admin" || item.href === "/admin/tools/appeals"),

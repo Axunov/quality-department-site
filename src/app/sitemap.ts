@@ -1,3 +1,4 @@
+import { accreditationEnabled } from "@/lib/accreditation/availability";
 import type { MetadataRoute } from "next";
 
 const baseUrl = "https://qualitydepartment.netlify.app";
@@ -8,7 +9,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
 
   return locales.flatMap((locale) =>
-    pages.map((page) => ({
+    pages.filter(page => accreditationEnabled || page !== "/accreditation").map((page) => ({
       url: `${baseUrl}/${locale}${page}`,
       lastModified: now,
       changeFrequency: page === "/news" ? "weekly" : "monthly",

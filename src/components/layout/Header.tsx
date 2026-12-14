@@ -1,4 +1,6 @@
 "use client";
+import { accreditationEnabled } from "@/lib/accreditation/availability";
+
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { supplementMenu } from "@/lib/supplements/copy";
 import AccountGateway from "./AccountGateway";
@@ -74,7 +76,7 @@ export function Header({ supplementHref }: { supplementHref: string }) {
   { href: "/monitoring", label: portal.monitoring },
   { href: "/employees", label: t("employees") },
   { href: "/news", label: t("news") },
-  { href: "/accreditation", label: t("accreditation") },
+  ...(accreditationEnabled ? [{ href: "/accreditation", label: t("accreditation") }] : []),
   { href: supplementHref, label: supplementMenu[currentLocale] },
   { href: "/faculty-ranking", label: rankingCopy[currentLocale].title },
   { href: "/contacts", label: t("contacts") },

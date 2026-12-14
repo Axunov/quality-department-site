@@ -1,4 +1,6 @@
 "use client";
+import { accreditationEnabled } from "@/lib/accreditation/availability";
+
 
 import { useId, useState } from "react";
 import { ArrowUpRight, GraduationCap, Presentation, BriefcaseBusiness, ClipboardCheck } from "lucide-react";
@@ -44,7 +46,7 @@ export function ServiceHub({locale,supplementHref}:{locale:string;supplementHref
     {t.roles.map((label,index)=>{const Icon=icons[index];return <button key={label} type="button" aria-pressed={index===role} onClick={()=>setRole(index)}><Icon size={17} aria-hidden="true"/>{label}</button>})}
    </div>
    <div key={role} className="role-actions step-enter" aria-live="polite">
-    {t.actions[role].map((label,index)=><Reveal key={label} delayMs={index*60}><Link href={routes[role][index]}><span>{label}</span><ArrowUpRight size={17} aria-hidden="true"/></Link></Reveal>)}
+    {(accreditationEnabled || role !== 3) && t.actions[role].map((label,index)=><Reveal key={label} delayMs={index*60}><Link href={routes[role][index]}><span>{label}</span><ArrowUpRight size={17} aria-hidden="true"/></Link></Reveal>)}
     {(role===1||role===3)&&<>{[[supplementHref,supplementMenu[language]],["/faculty-ranking",rankingCopy[language].title]].map(([href,label])=>
       <Reveal key={href}><Link href={href}><span>{label}</span><ArrowUpRight size={17} aria-hidden="true"/></Link></Reveal>)}</>}
    </div>
