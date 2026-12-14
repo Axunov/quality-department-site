@@ -1,3 +1,4 @@
+import { accreditationEnabled } from "@/lib/accreditation/availability";
 import { SpotlightCard, Reveal } from "@/components/motion/UnifiedMotion";
 import { useLocale } from "next-intl";
 import { surveyText } from "@/lib/surveyI18n";
@@ -35,7 +36,7 @@ export function Directions() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
-        {items.map((item, index) => (
+        {items.map((item, index) => (accreditationEnabled || links[index] !== "/accreditation") && (
           <Reveal key={item.title} delayMs={index*60}><SpotlightCard className="qd-bento-card"><Link
             href={links[index]}
             className="block p-7"

@@ -27,4 +27,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check public site
-        run: curl --fail --silent --show-error --max-time 30 --retry 2 https://qualitydepartment.netlify.app/ru/accreditation >/dev/null
+        run: curl --fail --silent --show-error --max-time 30 --retry 2 https://qualitydepartment.netlify.app/ru >/dev/null

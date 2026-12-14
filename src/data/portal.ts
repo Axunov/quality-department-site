@@ -1,9 +1,11 @@
-export const portalRoles = [
+import { accreditationEnabled } from "@/lib/accreditation/availability";
+
+export const portalRoles = ([
   { id: "student", href: "/student/login" },
   { id: "teacher", href: "/teacher/login" },
   { id: "accreditation", href: "/accreditation/login" },
   { id: "admin", href: "/admin/login" },
-] as const;
+] as const).filter(role => accreditationEnabled || role.id !== "accreditation");
 
 export const portalLocale = (locale: string) => locale === "uz" || locale === "en" ? locale : "ru";
 

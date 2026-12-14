@@ -1,4 +1,6 @@
 "use client";
+import { accreditationEnabled } from "@/lib/accreditation/availability";
+
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { useLocale } from "next-intl";
 import { surveyText } from "@/lib/surveyI18n";
@@ -59,7 +61,7 @@ export function Footer() {
               <Link href="/employees">{t("employees")}</Link>
               <Link href="/news">{t("news")}</Link>
               <Link href="/documents">{t("documents")}</Link>
-              <Link href="/accreditation">{t("accreditation")}</Link>
+              {accreditationEnabled && <Link href="/accreditation">{t("accreditation")}</Link>}
               {path.startsWith("/faculty-ranking") && <Link href="/faculty-ranking/manage">{tRanking.staffWorkspace}</Link>}
             </div>
           </div>

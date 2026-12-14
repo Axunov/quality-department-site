@@ -109,6 +109,7 @@ test('site components contain no untranslated static labels',()=>{
 
 
 test('service cards, accreditation tabs and indicator dialogs stay accessible and localized',()=>{
+  const {accreditationEnabled} = load('src/lib/accreditation/availability.ts');
   for(const locale of ['ru','uz','en']) {
     language=locale;
     const {ServiceHub}=load('src/components/home/ServiceHub.tsx');
@@ -117,7 +118,7 @@ test('service cards, accreditation tabs and indicator dialogs stay accessible an
       ['/surveys?audience=students','/appeals#track'],
       ['/teacher/login','/documents'],
       ['/surveys/employers','/analytics'],
-      ['/accreditation/login','/accreditation?type=special'],
+      accreditationEnabled ? ['/accreditation/login','/accreditation?type=special'] : ['/faculty-ranking'],
     ];
     for(const [role,paths] of roleRoutes.entries()){
       const original=React.useState;
@@ -125,6 +126,7 @@ test('service cards, accreditation tabs and indicator dialogs stay accessible an
       React.useState=initial=>original(initial===0?role:initial);
       try{markup=renderToStaticMarkup(React.createElement(ServiceHub,{locale}));}finally{React.useState=original;}
       for(const href of paths) assert.ok(markup.includes(`href="${href}"`), href);
+      if (!accreditationEnabled) assert.doesNotMatch(markup, /href="\/accreditation(?:[/?"])/);
       assert.equal((markup.match(/aria-pressed="true"/g)||[]).length,1);
       if(locale!=='ru')assertLocalized(markup);
     }
