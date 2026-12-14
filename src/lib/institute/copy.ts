@@ -13,3 +13,8 @@ export const departments: Record<string,Record<Language,string>>={
  mechanical:{ru:"Технологии машиностроения",uz:"Maşinasozlik texnologiyasi",en:"Mechanical Engineering Technology"},
  intelligence:{ru:"Интеллектуальные системы",uz:"Intellektual tizimlar",en:"Intelligent Systems"},
 };
+
+export function snapshotDate(value: string, language: Language) {
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeZone: "UTC" })
+    .format(new Date(value + "T00:00:00Z"));
+}
