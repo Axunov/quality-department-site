@@ -16,6 +16,7 @@ export type SurveyReport = {
   total: number;
   average: number | null;
   teacherEvaluations?: number;
+  assignmentCoverage?: { invited: number; completed: number };
   byPeriod: MonitoringItem[];
   byCategory: MonitoringItem[];
   distributions: { label: string; values: MonitoringItem[] }[];
@@ -96,13 +97,14 @@ function objectValue(value: unknown, key: string) {
 type Lang = keyof typeof localizedTeacherSurvey;
 
 export async function buildSurveyMonitoring(lang: Lang = "ru", publicView = false): Promise<SurveyMonitoringPayload> {
-  const [employers, quality, student, submissions, teacherAnswers, groups] = await Promise.all([
+  const [employers, quality, student, submissions, teacherAnswers, groups, assignments] = await Promise.all([
     allRows("employer_survey_responses", "created_at,locale,ratings,practice_rating,recommendation_score,programme_relevance,cooperation_readiness,hiring_readiness"),
     allRows("quality_survey_responses", "created_at,survey_type,locale,ratings,answers"),
     allRows("student_survey_responses", "submitted_on,locale,answers", learningQualitySurvey.id),
     allRows("survey_submissions", "id,created_at,group_id,locale,final_satisfaction"),
     allRows("survey_teacher_answers", "submission_id,teacher_id,ratings"),
     publicView ? Promise.resolve([] as Row[]) : allRows("survey_groups", "id,name"),
+    publicView ? allRows("student_survey_assignments", "status", learningQualitySurvey.id).catch(() => []) : Promise.resolve([] as Row[]),
   ]);
 
   const word = (ru: string, uz: string, en: string) => ({ ru, uz, en })[lang];
@@ -166,7 +168,9 @@ export async function buildSurveyMonitoring(lang: Lang = "ru", publicView = fals
     generatedAt: new Date().toISOString(),
     reports: [
       { key: "teacher", title: word("Преподаватель глазами студента", "O‘qituvchi talaba nigohida", "Teacher Through the Eyes of a Student"), total: submissions.length, teacherEvaluations: [...bySubmission.values()].reduce((sum, answers) => sum + answers.size, 0), average: overall.average, byPeriod: periodCounts(submissions), byCategory: publicView ? localeRows(submissions) : countValues(submissions.map(row => groupNames.get(String(row.group_id)) || word("Группа не указана", "Guruh ko‘rsatilmagan", "Group not specified"))), distributions: [], questions: teacherQuestions },
-      { key: "students", title: learningQualitySurvey.title[lang], total: student.length, average: null, byPeriod: periodCounts(student), byCategory: localeRows(student), distributions: [], questions: studentQuestions },
+      { key: "students", title: learningQualitySurvey.title[lang], total: student.length,
+        assignmentCoverage: assignments.length ? { invited: assignments.length, completed: assignments.filter(row => row.status === "completed").length } : undefined,
+        average: null, byPeriod: periodCounts(student), byCategory: localeRows(student), distributions: [], questions: studentQuestions },
       { key: "employers", title: translate("Опрос работодателей"), total: employers.length, average: recommendation.average, byPeriod: periodCounts(employers), byCategory: localeRows(employers), distributions: [], questions: employerQuestions },
       qualityReport("graduates", translate("Опрос выпускников")),
       qualityReport("doctoral", translate("Опрос докторантов")),

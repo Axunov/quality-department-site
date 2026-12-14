@@ -9,6 +9,7 @@ import { getDocuments } from "@/services/documents.service";
 import { getLocalizedText } from "@/utils/getLocalizedText";
 import { surveyText } from "@/lib/surveyI18n";
 import { ParallaxFrame, Reveal } from "@/components/motion/UnifiedMotion";
+import { ServiceShortcuts } from "@/components/home/ServiceShortcuts";
 import { ServiceHub } from "@/components/home/ServiceHub";
 import PublicSiteChat from "@/components/student/PublicSiteChat";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
@@ -40,6 +41,7 @@ export default async function HomePage({params}:{params:Promise<{locale:string}>
     <p className="hero-campus-caption"><span>{l==='uz'?'Bizning institut':l==='en'?'Our institute':'Наш институт'}</span>{l==='uz'?"SBUMIPTK · Toşkent":l==='en'?'SBUMIPTK · Tashkent':'СБУМИПТК · Ташкент'}</p>
    </div>
   </section>
+  <section className="container-main pt-5"><ServiceShortcuts locale={l} /></section>
   <section className="container-main grid gap-3 py-6 sm:grid-cols-2" aria-label={l==="ru"?"Порталы преподавателей":l==="uz"?"Oʻqituvchilar portallari":"Faculty portals"}>
    {[
      {href:supplementHref,title:portalText[l].openPortal,description:portalText[l].teacherHelp},

@@ -63,12 +63,25 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
       window.removeEventListener("focus",refresh);
     };
   },[]);
+  const [sort, setSort] = useState("place");
   const rows=result?.rows??[];
   const faculties=[...new Set(rows.map(row=>row.faculty))].sort((a,b)=>a.localeCompare(b,locale));
   const departments=[...new Set(rows.map(row=>row.department))].sort((a,b)=>a.localeCompare(b,locale));
   const needle=filter.trim().toLocaleLowerCase(locale);
   const filtered=rows.filter(row=>row.name.toLocaleLowerCase(locale).includes(needle)
     &&(!faculty||faculty===row.faculty)&&(!department||department===row.department));
+  const order = new Intl.Collator(locale, { numeric: true });
+  filtered.sort((a,b)=>{
+    if (sort === "name") return order.compare(a.name,b.name) || a.place-b.place;
+    if (sort === "department") return order.compare(a.department,b.department) || a.place-b.place;
+    if (sort === "scoreAsc") return a.total-b.total || order.compare(a.name,b.name);
+    return a.place-b.place || order.compare(a.name,b.name);
+  });
+  const sorting = {
+    ru:{ label:"Сортировка", score:"Баллы по возрастанию" },
+    uz:{ label:"Saralash", score:"Ball o‘sish tartibida" },
+    en:{ label:"Sort by", score:"Score, low to high" },
+  }[locale];
   const number = new Intl.NumberFormat(locale,{maximumFractionDigits:2});
   const leaders = rows.filter(row=>row.place<=3);
   const podium = ([1,2,3] as const).flatMap(place=>{
@@ -124,6 +137,10 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
         </ol>
       </section>}
       <div className={styles.filters}>
+        <label className={styles.field}><span>{sorting.label}</span><select value={sort} onChange={event=>setSort(event.target.value)}>
+          <option value="place">{t.rank}</option><option value="name">{t.name}</option>
+          <option value="department">{t.department}</option><option value="scoreAsc">{sorting.score}</option>
+        </select></label>
         <label className={styles.field}><span>{t.search}</span><div className={styles.search}><Search size={17} aria-hidden /><input type="search" value={filter} onChange={event=>setFilter(event.target.value)} /></div></label>
         <label className={styles.field}><span>{t.department}</span><select value={department} onChange={event=>setDepartment(event.target.value)}><option value="">{t.allDepartments}</option>{departments.map(value=><option key={value}>{value}</option>)}</select></label>
         <label className={styles.field}><span>{t.faculty}</span><select value={faculty} onChange={event=>setFaculty(event.target.value)}><option value="">{t.allFaculties}</option>{faculties.map(value=><option key={value}>{value}</option>)}</select></label>

@@ -11,6 +11,7 @@ import { Review } from "./review";
 import { EvidenceEditor } from "./evidence-editor";
 import { CaseTimeline } from "./case-timeline";
 import { portalPath } from "@/lib/supplements/portal";
+import { completionCopy } from "@/lib/supplements/completion-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
@@ -80,8 +81,9 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
     <p>{c("claimHelp")}</p>
     <Button primary disabled={busy} onClick={() => void run("claim",{id:app.id})}>{c("claimReview")}</Button>
   </article>;
+  const completion = completionCopy[locale];
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
-  const completed = new Set(facultyRubric.filter(item => evidence.has(item.id)).map(item=>item.id));
+  const completed = new Set(facultyRubric.filter(item => Boolean(evidence.get(item.id)?.note?.trim() || evidence.get(item.id)?.documents.length)).map(item=>item.id));
   const fileCount = app.evidence.reduce((sum, item) => sum + item.documents.length, 0);
   function renderEvidence(item: Criterion) {
     const saved = evidence.get(item.id);
@@ -100,6 +102,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
           </Button>
           {editable && <Button disabled={busy} onClick={() => void run("remove_file",{id:app.id,criterion:item.id,file:path})}>{t.removeFile} {index+1}</Button>}
         </span>)}</div>}
+      {editable && saved?.note?.trim() && !saved.documents.length && <p className={styles.help}>{completion.noteOnly}</p>}
       {editable && <EvidenceEditor locale={locale} savedNote={saved?.note ?? ""} attached={saved?.documents.length ?? 0} busy={busy}
         onDirty={changed => flag(item.id, changed)} save={(note, files) => saveEvidence(async () => {
           if (files.length + (saved?.documents.length ?? 0) > 5) throw new Error("fileError");
@@ -181,6 +184,13 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
         : <WorkChecklist locale={locale} completed={completed} renderItem={renderEvidence} />}
       {deciding && <a className={styles.textLink} href="#faculty-final-decision">{t.finalDecision}</a>}
       {editable && <>
+        {completed.size < facultyRubric.length && <details className={styles.item}>
+          <summary>{completion.missing} · {facultyRubric.length - completed.size}</summary>
+          <p className={styles.help}>{completion.optional}</p>
+          <ul className="mt-2 list-disc ps-5 text-sm">
+            {facultyRubric.filter(item=>!completed.has(item.id)).map(item=><li key={item.id}>{item.id} · {item.title[locale]}</li>)}
+          </ul>
+        </details>}
         {!app.evidence.length && <p className={styles.help}>{t.noEvidence}</p>}
         <Button primary disabled={busy || hasDirty || !app.evidence.length} onClick={() => void run("submit",{id:app.id})}>{c("submit")}</Button>
       </>}

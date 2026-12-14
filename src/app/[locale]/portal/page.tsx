@@ -1,3 +1,5 @@
+import { supplementPortalLink } from "@/lib/supplements/portal-config";
+import { portalText } from "@/lib/supplements/copy";
 import { ArrowUpRight, GraduationCap, Landmark, ShieldCheck, Users } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { portalLocale, portalRoles, portalUI } from "@/data/portal";
@@ -5,7 +7,8 @@ import { portalLocale, portalRoles, portalUI } from "@/data/portal";
 const icons = { student: GraduationCap, teacher: Users, accreditation: Landmark, admin: ShieldCheck };
 
 export default async function PortalPage({ params }: { params: Promise<{ locale: string }> }) {
-  const t = portalUI[portalLocale((await params).locale)];
+  const locale = portalLocale((await params).locale);
+  const t = portalUI[locale];
   return (
     <main className="container-main pb-16 pt-10 sm:pt-14">
       <header className="campus-banner">
@@ -14,6 +17,12 @@ export default async function PortalPage({ params }: { params: Promise<{ locale:
         <p className="mt-4 max-w-xl text-base leading-7">{t.description}</p>
       </header>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
+        <Link className="campus-card" href={supplementPortalLink(locale)}>
+          <GraduationCap aria-hidden className="text-blue-600" size={26} />
+          <h2 className="mt-5 text-xl font-bold">{portalText[locale].teacher}</h2>
+          <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-600">{portalText[locale].teacherHelp}</p>
+          <span className="flex items-center gap-2 font-bold text-blue-700">{t.enter}<ArrowUpRight size={16} aria-hidden /></span>
+        </Link>
         {portalRoles.map(({ id, href }) => {
           const Icon = icons[id];
           const [title, description] = t[id];
