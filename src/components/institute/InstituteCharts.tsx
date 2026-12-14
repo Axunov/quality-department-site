@@ -3,11 +3,17 @@ import { ChevronDown, GraduationCap, Presentation, Table2 } from "lucide-react";
 import { SnapshotComparison } from "./SnapshotComparison";
 import { ageBands,modes,type Staff,type Students } from "@/lib/institute/types";
 import { analyticsCopy,departments,instituteNumberLocale,snapshotDate,type Language } from "@/lib/institute/copy";
-import { CHART_COLORS, DonutChart, ProgrammeChart, StackChart } from "./InteractiveCharts";
+import { DonutChart, ProgrammeChart, StackChart } from "./InteractiveCharts";
 import titles from "@/lib/institute/programmeNames.json";
 
 const names:Record<string,string>=titles;
-const palette=CHART_COLORS;
+const chartBlue = "var(--analytics-blue)";
+const chartTeal = "var(--analytics-teal)";
+const chartViolet = "var(--analytics-violet)";
+const chartAmber = "var(--analytics-amber)";
+const chartNeutral = "var(--analytics-neutral)";
+const modeColors = { full: chartBlue, part: chartTeal, remote: chartViolet, other: chartAmber };
+const genderColors = { male: chartBlue, female: "var(--analytics-coral)", unknown: chartNeutral };
 const ages={"under20":"< 20","20to24":"20–24","25to29":"25–29","30to39":"30–39","40to49":"40–49","50to59":"50–59","60plus":"60+"};
 const sum=(values:number[])=>values.reduce((a,b)=>a+b,0);
 
@@ -28,7 +34,7 @@ function SectionHeading({ type, title, children }: {
 
 export function StudentCharts({ data, previous, lang }: { data: Students; previous: Students | null; lang: Language }) {
   const t=analyticsCopy[lang], f=new Intl.NumberFormat(instituteNumberLocale(lang)), sm=modes.filter(m=>m!=="other"||data.modes[m]>0);
-  const series=sm.map(m=>({label:t[m],color:palette[modes.indexOf(m)]}));
+  const series=sm.map(m=>({label:t[m],color:modeColors[m]}));
   const genders=Object.entries(data.gender).filter(([g,v])=>g!=="unknown"||v>0) as [keyof Students["gender"],number][];
   const levelTotal = (level: "bachelor" | "master") => f.format(sum(data.programmes
     .filter(programme => programme.level === level).flatMap(programme => Object.values(programme.counts))));
@@ -40,7 +46,7 @@ export function StudentCharts({ data, previous, lang }: { data: Students; previo
     <SnapshotComparison lang={lang} current={data} previous={previous} publicView />
     <div className="grid gap-4 lg:grid-cols-2">
       <DonutChart title={t.modes} slices={series.map((item,i)=>({...item,value:data.modes[sm[i]]}))} lang={lang}/>
-      <DonutChart title={t.gender} slices={genders.map(([g,value],i)=>({label:t[g],value,color:palette[i]}))} lang={lang}/>
+      <DonutChart title={t.gender} slices={genders.map(([g,value])=>({label:t[g],value,color:genderColors[g]}))} lang={lang}/>
     </div>
     <StackChart title={t.age} rows={ageBands.filter(a=>a!=="unknown"||sum(Object.values(data.age[a]))>0).map(a=>({label:a==="unknown"?t.unknown:ages[a],values:sm.map(m=>data.age[a][m])}))} series={series} lang={lang}/>
     <ProgrammeChart rows={data.programmes.map(p=>({label:`${p.code} · ${names[p.level+":"+p.code]??t[p.level]}`,values:sm.map(m=>p.counts[m])}))} series={series} lang={lang}/>
@@ -63,6 +69,12 @@ export function StaffCharts({ data, previous, lang }: { data: Staff; previous: S
   const degrees = data.doctoral + data.candidates + data.otherDegree;
   const number = new Intl.NumberFormat(instituteNumberLocale(lang), { maximumFractionDigits: 1 });
   const percent = new Intl.NumberFormat(instituteNumberLocale(lang), { style: "percent", maximumFractionDigits: 1 });
+  const qualifications = [
+    { label: t.doctoral, color: chartViolet, value: data.doctoral },
+    { label: t.candidate, color: chartTeal, value: data.candidates },
+    { label: t.otherDegree, color: chartAmber, value: data.otherDegree },
+    { label: t.noneDegree, color: chartNeutral, value: data.unknownDegree },
+  ];
   return <section id="staff" className="analytics-group" aria-labelledby="staff-heading">
     <SectionHeading type="staff" title={t.staff}>
       {t.date} <time dateTime={data.asOf}>{snapshotDate(data.asOf, lang)}</time> <span aria-hidden>·</span> {t.positions} {number.format(data.positions)}
@@ -74,11 +86,11 @@ export function StaffCharts({ data, previous, lang }: { data: Staff; previous: S
     ]} />
     <SnapshotComparison lang={lang} current={data} previous={previous} publicView />
     <div className="grid gap-4 lg:grid-cols-2">
-      <DonutChart title={t.degree} slices={[{label:t.doctoral,value:data.doctoral,color:palette[2]},{label:t.candidate,value:data.candidates,color:palette[0]},...(data.otherDegree?[{label:t.otherDegree,value:data.otherDegree,color:palette[1]}]:[]),{label:t.noneDegree,value:data.unknownDegree,color:palette[3]}]} lang={lang}/>
-      <StackChart title={t.staffAge} rows={ageBands.filter(a=>data.age[a]>0).map(a=>({label:a==="unknown"?t.unknown:ages[a],values:[data.age[a]]}))} series={[{label:t.staffTotal,color:palette[0]}]} lang={lang}/>
+      <DonutChart title={t.degree} slices={qualifications.filter((slice, index) => index !== 2 || slice.value > 0)} lang={lang}/>
+      <StackChart title={t.staffAge} rows={ageBands.filter(a=>data.age[a]>0).map(a=>({label:a==="unknown"?t.unknown:ages[a],values:[data.age[a]]}))} series={[{label:t.staffTotal,color:"var(--analytics-coral)"}]} lang={lang}/>
     </div>
     <p className="text-sm text-slate-600">{t.ageCoverage}: {data.knownAge}/{data.total}</p>
-    <StackChart title={t.departments} rows={data.departments.map(d=>({label:departments[d.key]?.[lang]??t.other,values:[d.doctoral,d.candidates,d.otherDegree,d.total-d.doctoral-d.candidates-d.otherDegree]}))} series={[{label:t.doctoral,color:palette[2]},{label:t.candidate,color:palette[0]},{label:t.otherDegree,color:palette[1]},{label:t.noneDegree,color:palette[3]}]} percentage lang={lang}/>
+    <StackChart title={t.departments} rows={data.departments.map(d=>({label:departments[d.key]?.[lang]??t.other,values:[d.doctoral,d.candidates,d.otherDegree,d.total-d.doctoral-d.candidates-d.otherDegree]}))} series={qualifications.map(({ label, color }) => ({ label, color }))} percentage lang={lang}/>
     <p className="text-sm leading-6 text-slate-600">{t.staffNote}</p>
   </section>;
 }
