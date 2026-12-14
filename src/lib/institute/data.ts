@@ -1,7 +1,7 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { Staff, Students } from "./types";
+import type { SnapshotSummary, Staff, Students } from "./types";
 
 export async function activeInstituteSnapshot(db:ReturnType<typeof createAdminClient>,kind:"students"|"staff"){
  const {data,error}=await db.from("institute_analytics_publications").select("snapshot_id").eq("kind",kind).order("id",{ascending:false}).limit(1).maybeSingle();
@@ -37,4 +37,33 @@ export async function instituteSnapshots() {
     previousStaff: (staffData?.previous ?? null) as Staff | null,
     error: !studentData || !staffData,
   };
+}
+
+
+const publicSummaryHistory = unstable_cache(async (): Promise<SnapshotSummary[]> => {
+  const db = createAdminClient();
+  const datasets = await Promise.all((["students", "staff"] as const).map(async kind => {
+    const { data, error } = await db.from("institute_analytics_snapshots")
+      .select("id,as_of,total:payload->total,year:payload->>year").eq("kind", kind)
+      .order("as_of", { ascending: false }).order("id", { ascending: false }).limit(60);
+    if (error) throw error;
+    const days = new Set<string>();
+    const summaries: SnapshotSummary[] = [];
+    for (const row of data ?? []) {
+      const { as_of: asOf, year } = row;
+      const total = Number(row.total);
+      if (days.has(asOf) || !Number.isSafeInteger(total) || total < 10) continue;
+      days.add(asOf);
+      const item = { id: String(row.id), asOf, total };
+      if (kind === "staff") summaries.push({ ...item, kind });
+      else if (typeof year === "string" && year) summaries.push({ ...item, kind, year });
+    }
+    return summaries;
+  }));
+  return datasets.flat();
+}, ["public-institute-summary-history"], { revalidate: 120, tags: [instituteAnalyticsTag] });
+
+export async function instituteSummaryHistory() {
+  try { return await publicSummaryHistory(); }
+  catch { return []; }
 }

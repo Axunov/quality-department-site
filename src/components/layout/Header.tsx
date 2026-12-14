@@ -82,9 +82,9 @@ export function Header({ supplementHref }: { supplementHref: string }) {
   { href: "/contacts", label: t("contacts") },
   ];
 
-  const main = navItems.slice(0,4);
-  const services = navItems.filter(item => ["/surveys","/appeals","/monitoring","/accreditation",supplementHref,"/faculty-ranking"].includes(item.href));
-  const resources = navItems.filter(item => ["/news","/employees","/contacts"].includes(item.href));
+  const main = navItems.filter(item => ["/","/surveys","/appeals","/documents","/analytics"].includes(item.href));
+  const services = navItems.filter(item => ["/monitoring","/accreditation",supplementHref,"/faculty-ranking"].includes(item.href));
+  const resources = navItems.filter(item => ["/about","/news","/employees","/contacts"].includes(item.href));
   const isActive = (href:string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/"));
   const sections = [[portal.services,services],[portal.quality,portalItems],[portal.resources,resources]] as const;
 

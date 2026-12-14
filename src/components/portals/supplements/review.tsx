@@ -6,6 +6,7 @@ import { emptyReview, type Application, type ReviewDraft, type Run } from "@/lib
 import { CriterionChecklist, type Criterion } from "@/app/[locale]/supplement-portal/document-checklist";
 import { Button, Field, formatDate, handleForm } from "./form-parts";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
+import { completionCopy } from "@/lib/supplements/completion-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { supplementStyles as styles } from "@/components/portals/styles";
@@ -43,12 +44,27 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
     "3":sum(facultyBreakdown.outreach),"7":sum(facultyBreakdown.publications)};
   const total = totalFacultyScore(totals,defense,award);
   const changePart = (id: string, value: string) => changeDraft({breakdown:{...parts,[id]:Number(value)}});
-  const evidence = new Set(app.evidence.map(entry => entry.criterion));
+  const evidence = new Set(app.evidence.filter(entry => entry.note?.trim() || entry.documents.length).map(entry => entry.criterion));
+  const labels = completionCopy[locale];
+  // The shared draft preserves the numeric breakdown. Keep explicit decisions
+  // here so that a confirmed zero is distinguishable from an untouched score.
+  const decisionKey = (id: string) => `reviewed:${id}`;
+  const decided = (id: string) => (parts[decisionKey(id)] ?? ((totals[id] ?? 0) > 0 ? 1 : 0)) === 1;
+  const pending = facultyRubric.filter(item => evidence.has(item.id) && !decided(item.id));
+  const breakdownFor = (action: FormDataEntryValue | null) => action === "save_review" ? parts :
+    Object.fromEntries(Object.entries(parts).filter(([key]) => !key.startsWith("reviewed:")));
+  function renderDecision(item: Criterion) {
+    return <label className={styles.check}>
+      <input type="checkbox" checked={decided(item.id)} disabled={!evidence.has(item.id) || busy}
+        onChange={event => changeDraft({ breakdown: { ...parts, [decisionKey(item.id)]: event.target.checked ? 1 : 0 } })} />
+      {labels.checked}
+    </label>;
+  }
   function renderScore(item: Criterion) {
     const supported = evidence.has(item.id);
     const breakdown = item.id === "1.2" ? facultyBreakdown.teaching_survey
       : item.id === "3" ? facultyBreakdown.outreach : item.id === "7" ? facultyBreakdown.publications : null;
-    if (breakdown) return <fieldset className={styles.reviewBreakdown} disabled={!supported || busy}>
+    if (breakdown) return <><fieldset className={styles.reviewBreakdown} disabled={!supported || busy}>
       <legend>{t.score}</legend>
       {item.id === "1.2" && <Field label={t.scoreSource}><select value={useSurvey ? "yes" : "no"}
         onChange={e => changeDraft({survey:e.target.value === "yes"})}>
@@ -64,7 +80,7 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
         </select> : <input type="number" min={0} max={part.max} step="0.01" value={parts[part.id] ?? 0}
           onChange={e => changePart(part.id,e.target.value)} />}
       </Field>)}
-    </fieldset>;
+    </fieldset>{supported && renderDecision(item)}</>;
     const choices = allowedScoreChoices[item.id];
     const update = (value: string) => changeDraft({scores:{...scores,[item.id]:Number(value)}});
     return <>
@@ -77,6 +93,7 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
       {item.id === "10" && <label className={styles.check}>
         <input type="checkbox" checked={defense} disabled={!supported || busy} onChange={e => changeDraft({defense_bonus:e.target.checked ? 3 : 0})} />{t.defense}
       </label>}
+      {supported && renderDecision(item)}
       {item.id === "15" && <label className={styles.check}>
         <input type="checkbox" checked={award} disabled={!supported || busy} onChange={e => changeDraft({award_bonus:e.target.checked ? 4 : 0})} />{t.award}
       </label>}
@@ -94,7 +111,7 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
     const action = data.get("action");
     return action === "revision" ? run("revision",info) : run(action === "save_review" ? "save_review" : "review",{
       ...info,scores:Object.fromEntries(facultyRubric.map(item => [item.id,totals[item.id] ?? 0])),
-      breakdown:parts, survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
+      breakdown:breakdownFor(action), survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
     });
   })}>
     {app.review_draft?.updated_at && <p className={styles.notice}>
@@ -107,8 +124,12 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
     <div className={styles.reviewTotal} role="status">
       <span>{t.total}</span><strong>{total} <span>/ {maxFacultyScore}</span></strong>
     </div>
+    {pending.length > 0 ? <details className={styles.notice} open>
+      <summary>{labels.pending} · {pending.length}</summary>
+      <ul className="mt-2 list-disc ps-5 text-sm">{pending.map(item=><li key={item.id}>{item.id} · {item.title[locale]}</li>)}</ul>
+    </details> : evidence.size > 0 && <p className={styles.help}>{labels.ready}</p>}
     <CriterionChecklist locale={locale} renderItem={renderEvidence} review={{
-      scores:totals, renderScore, firstCriterion:facultyRubric.find(item => evidence.has(item.id))?.id,
+      scores:totals, renderScore, firstCriterion:pending[0]?.id ?? facultyRubric.find(item => evidence.has(item.id))?.id,
     }} />
     <div className={styles.reviewActions}>
       <Field label={t.ref}><input name="ref" maxLength={180} value={draft.ref} onChange={e => changeDraft({ref:e.target.value})} /></Field>

@@ -5,7 +5,7 @@ import { useRouter } from "@/i18n/routing";
 import { Download, RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
-import { parseRankingCsv, rankingCsv } from "@/lib/faculty-ranking/csv";
+import { parseRankingCsvRecords, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
 import { PublicationControls } from "./publication-controls";
 import { rankingStyles as styles } from "@/components/portals/styles";
@@ -134,9 +134,18 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
   const number=(n:number)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(n);
   const record=state.rows.find(row=>row.id===selected);
   const options=(column:"department"|"faculty")=>[...new Set(state.rows.map(row=>row[column]))].sort((a,b)=>a.localeCompare(b,locale));
+  const [rowOrder,setRowOrder] = useState("place");
   const filtered=state.rows.filter(row=>(tab!=="final"||row.total!==null)&&(!dept||row.department===dept)&&(!faculty||row.faculty===faculty)
     &&row.name.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
+  filtered.sort((a,b)=>{
+    if(rowOrder==="name")return a.name.localeCompare(b.name,locale);
+    if(rowOrder==="department")return a.department.localeCompare(b.department,locale)||a.name.localeCompare(b.name,locale);
+    return (a.place??Infinity)-(b.place??Infinity)||a.name.localeCompare(b.name,locale);
+  });
+  const sortLabel={ru:"Сортировка",uz:"Saralash",en:"Sort by"}[locale];
   const tabs=(["final","overview","method","roster","access"] as const).filter(x=>canManage||x==="final"||x==="method"||(x==="overview"&&state.role==="editor"));
+  const [importLine, setImportLine] = useState<number | null>(null);
+  const lineLabel = {ru:"Строка CSV",uz:"CSV satri",en:"CSV line"}[locale];
   function download(filename:string,rows:(string|number|null|undefined)[][]) {
     const url=URL.createObjectURL(new Blob([rankingCsv(rows)],{type:"text/csv;charset=utf-8"}));
     const link=document.createElement("a"); link.href=url;link.download=filename;link.click();
@@ -144,29 +153,33 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
   }
   const csvHeader=["id","updated_at",t.name,"reference",...state.criteria.map(c=>`${c.label} [${c.id}]`)];
   async function preview(file:File|null) {
-    setBatch([]);reportError("");
+    setBatch([]);reportError("");setImportLine(null);
     if(!file||file.size>1_000_000) {reportError("csv_invalid");return;}
     try {
-      const [header,...rows]=parseRankingCsv(await file.text());
-      if(!header||header.length!==csvHeader.length||csvHeader.some((key,i)=>i!==2&&key!==header[i])) throw new Error();
+      const [header,...rows]=parseRankingCsvRecords(await file.text());
+      if(!header||header.values.length!==csvHeader.length||csvHeader.some((key,i)=>i!==2&&key!==header.values[i])) throw new Error(String(header?.line ?? 1));
       const entries:Entry[]=[];
       const ids=new Set<string>();
-      for(const row of rows) {
+      for(const { values: row, line } of rows) {
         if(row.slice(3).every(value=>value.trim()==="")) continue;
         const [id,stamp,,ref,...values]=row;
         const rosterRow=state.rows.find(item=>item.id===id&&item.active);
-        if(!rosterRow||ids.has(id)||stamp!==(rosterRow.updated_at??"")||!ref||ref.trim().length<2||ref.length>250||values.length!==state.criteria.length) throw new Error();
+        if(!rosterRow||ids.has(id)||stamp!==(rosterRow.updated_at??"")||!ref||ref.trim().length<2||ref.length>250||values.length!==state.criteria.length) throw new Error(String(line));
         const scores=Object.fromEntries(state.criteria.map((criterion,i)=>{
           const input=values[i].trim().replace(",",".");
           const number=Number(input);
-          if(!/^\d+(?:\.\d{1,2})?$/.test(input)||number>criterion.max_value) throw new Error();
+          if(!/^\d+(?:\.\d{1,2})?$/.test(input)||number>criterion.max_value) throw new Error(String(line));
           return [criterion.id,number];
         }));
         ids.add(id);entries.push({teacher:id,updated_at:stamp||null,ref,scores});
       }
       if(!entries.length||entries.length>500) throw new Error();
       setBatch(entries);
-    } catch {reportError("csv_invalid");}
+    } catch (error) {
+      const line = error instanceof Error ? Number(error.message) : 0;
+      if (Number.isInteger(line) && line > 0) setImportLine(line);
+      reportError("csv_invalid");
+    }
   }
   return <>
     <nav className={styles.tabs} aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
@@ -188,6 +201,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
           <Button onClick={()=>download("faculty-ranking-template.csv",[csvHeader,...state.rows.filter(r=>r.active).map(r=>[r.id,r.updated_at,r.name,"",...state.criteria.map(()=>"")])])}><Download size={16}/>{t.template}</Button>
           <Input label={t.import}><input type="file" accept=".csv,text/csv" onChange={e=>{void preview(e.target.files?.[0]??null);e.currentTarget.value="";}} /></Input>
         </div>
+        {importLine !== null && <p className={styles.error} role="alert">{lineLabel} {importLine}</p>}
         {!!batch.length&&<div className={styles.stack}><p>{t.importReady} <strong>{batch.length}</strong></p>
           <ul>{batch.slice(0,8).map(entry=><li key={entry.teacher}>{state.rows.find(r=>r.id===entry.teacher)?.name} · {entry.ref}</li>)}</ul>
           <div className={styles.row}>
@@ -213,6 +227,9 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
           {period?.publication_ref&&<span>{t.publicationDecision} {period.publication_ref}</span>}
         </div>}
         <div className={styles.filters}>
+          <Input label={sortLabel}><select value={rowOrder} onChange={event=>setRowOrder(event.target.value)}>
+            <option value="place">{t.rank}</option><option value="name">{t.name}</option><option value="department">{t.department}</option>
+          </select></Input>
           <Input label={t.search}><div className={styles.search}><Search size={17} aria-hidden/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} /></div></Input>
           <Input label={t.department}><select value={dept} onChange={e=>setDept(e.target.value)}><option value="">{t.allDepartments}</option>{options("department").map(x=><option key={x}>{x}</option>)}</select></Input>
           <Input label={t.faculty}><select value={faculty} onChange={e=>setFaculty(e.target.value)}><option value="">{t.allFaculties}</option>{options("faculty").map(x=><option key={x}>{x}</option>)}</select></Input>

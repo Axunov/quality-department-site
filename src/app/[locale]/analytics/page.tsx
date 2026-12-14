@@ -1,7 +1,8 @@
 import { ArrowDown, ArrowUpRight, BookOpen, Database, GraduationCap, Presentation } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { analyticsCopy, analyticsLanguage, instituteNumberLocale, snapshotDate } from "@/lib/institute/copy";
-import { instituteSnapshots } from "@/lib/institute/data";
+import { AnalyticsComparison } from "@/components/institute/AnalyticsComparison";
+import { instituteSnapshots, instituteSummaryHistory } from "@/lib/institute/data";
 import { StaffCharts, StudentCharts } from "@/components/institute/InstituteCharts";
 import styles from "./analytics.module.css";
 
@@ -17,7 +18,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ loca
   const lang = analyticsLanguage((await params).locale);
   const t = analyticsCopy[lang];
   const labels = localCopy[lang];
-  const { students, staff, previousStudents, previousStaff, error } = await instituteSnapshots();
+  const [{ students, staff, previousStudents, previousStaff, error }, history] = await Promise.all([instituteSnapshots(), instituteSummaryHistory()]);
   const number = new Intl.NumberFormat(instituteNumberLocale(lang));
   const summaries = [
     { id: "students", label: t.total, data: students, Icon: GraduationCap },
@@ -54,6 +55,7 @@ export default async function AnalyticsPage({ params }: { params: Promise<{ loca
       </div>
     </nav>
 
+    <AnalyticsComparison rows={history} lang={lang} />
     {error && <p className={styles.notice} role="status">{t.unavailable}</p>}
     {students ? <StudentCharts data={students} previous={previousStudents} lang={lang} /> :
       !error && <p className={styles.notice}>{t.students}. {t.empty}</p>}

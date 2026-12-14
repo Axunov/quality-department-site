@@ -19,22 +19,41 @@ export type DocumentItem = {
 };
 
 export async function getDocuments(limit?: number) {
-  let query = supabase
-    .from("documents")
-    .select("*")
-    .eq("published", true)
-    .order("created_at", { ascending: false });
-
-  if (limit) query = query.limit(limit);
-
-  const { data, error } = await query;
-
-  if (error) {
-    console.error("Ошибка загрузки документов:", error);
-    return [];
+  const batch = 500;
+  const maximum = limit && limit > 0 ? limit : Number.POSITIVE_INFINITY;
+  const documents: DocumentItem[] = [];
+  for (let offset = 0; ; offset += batch) {
+    const size = Math.min(maximum - offset, batch);
+    const { data, error } = await supabase.from("documents").select("*")
+      .eq("published", true).order("created_at", { ascending: false }).order("id")
+      .range(offset, offset + size - 1);
+    if (error) {
+      console.error("Ошибка загрузки документов:", error);
+      return [];
+    }
+    documents.push(...((data ?? []) as DocumentItem[]));
+    if (documents.length >= maximum || !data || data.length < size) return documents;
   }
+}
 
-  return (data || []) as DocumentItem[];
+export async function getDocumentVersions(ids: string[]) {
+  const versions = new Map(ids.map(id => [id, { number: 1, revisedAt: "" }]));
+  if (!ids.length) return versions;
+  const batch = 500;
+  for (let offset=0; ; offset+=batch) {
+    const {data,error} = await supabase.from("document_public_revisions")
+      .select("document_id,archived_at").in("document_id", ids)
+      .order("archived_at", { ascending: false }).order("id").range(offset,offset+batch-1);
+    if (error) return new Map<string, { number: number; revisedAt: string }>();
+    for (const row of data ?? []) {
+      const version = versions.get(row.document_id);
+      if (version) {
+        version.number++;
+        if (!version.revisedAt) version.revisedAt = row.archived_at;
+      }
+    }
+    if (!data || data.length < batch) return versions;
+  }
 }
 
 export async function getPublishedDocument(id: string) {

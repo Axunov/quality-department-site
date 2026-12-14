@@ -73,6 +73,12 @@ export default function PublicMonitoringDashboard({ locale, initialReport }: { l
     return () => controller.abort();
   }, [lang, attempt]);
   const report = payload?.reports.find(item => item.key === selected);
+  const coverageCopy = {
+    ru:{ title:"Охват назначенного опроса", text:"Завершили из числа тех, кому назначена анкета" },
+    uz:{ title:"Tayinlangan so‘rov qamrovi", text:"Anketa tayinlanganlardan yakunlaganlar" },
+    en:{ title:"Assigned survey participation", text:"Completed among those assigned the form" },
+  }[lang];
+  const coverage = report?.assignmentCoverage;
   const questions = report?.questions.filter(q => q.total > 0) ?? [];
   return <main className="container-main py-8 sm:py-14">
     <header className="rounded-[32px] bg-gradient-to-br from-[#083b73] via-[#14538a] to-[#087d83] p-7 text-white shadow-lg sm:p-12">
@@ -89,6 +95,11 @@ export default function PublicMonitoringDashboard({ locale, initialReport }: { l
       <p className="mt-2 text-sm text-slate-600">{counts.all}</p>
       <dl className="mt-5 grid gap-3 sm:grid-cols-2">
         <div className="campus-card qd-interactive-surface"><dt className="text-sm font-bold">{counts.forms}</dt><dd className="mt-1 text-3xl font-black"><AnimatedCounter value={report.total} locale={lang}/></dd></div>
+        {coverage && <div className="campus-card">
+          <dt className="text-sm font-bold">{coverageCopy.title}</dt>
+          <dd className="mt-1 text-3xl font-black">{fmt.percent(coverage.completed/coverage.invited)}</dd>
+          <dd className="mt-2 text-sm">{coverageCopy.text} {fmt.number(coverage.completed)} / {fmt.number(coverage.invited)}</dd>
+        </div>}
         {typeof report.teacherEvaluations === "number" && <div className="campus-card qd-interactive-surface"><dt className="text-sm font-bold">{counts.evaluations}</dt><dd className="mt-1 text-3xl font-black"><AnimatedCounter value={report.teacherEvaluations} locale={lang}/></dd></div>}
       </dl>
       {report.total > 0 ? <>

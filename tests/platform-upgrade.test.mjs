@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { uzbekAlphabet, normalizeUzbekSearch } from "../src/lib/uzbekAlphabet.ts";
+import { parseRankingCsvRecords, parseRankingCsv } from "../src/lib/faculty-ranking/csv.ts";
 import { compareSnapshots } from "../src/lib/institute/snapshotComparison.ts";
 
 test("new Uzbek Latin changes only the four letters and retains identifiers",()=>{
@@ -19,4 +20,12 @@ test("HEMIS headcount comparison rejects mismatched populations and same-date co
   for(const value of [null,current,{...earlier,year:"2025-2026"},{...earlier,kind:"staff"},{...earlier,total:7}]){
     assert.equal(compareSnapshots(current,value),null);
   }
+});
+
+test("ranking CSV reports physical lines after blank lines and multiline cells",()=>{
+  const source='\uFEFF"id";"name"\r\n\r\n"1";"First\r\nName"\r\n"2";"Second"';
+  const records=parseRankingCsvRecords(source);
+  assert.deepEqual(records.map(record=>record.line),[1,3,5]);
+  assert.deepEqual(parseRankingCsv(source),records.map(record=>record.values));
+  assert.throws(()=>parseRankingCsvRecords(source+'\r\n"3";"open'),{message:"6"});
 });
