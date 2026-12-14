@@ -3,7 +3,6 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
 import { instituteNumberLocale, type Language } from "@/lib/institute/copy";
 
-export const CHART_COLORS = ["#326de0", "#087f72", "#a46e21", "#64768d"];
 export type Series = { label: string; color: string };
 export type Slice = Series & { value: number };
 export type ChartRow = { label: string; values: number[] };
