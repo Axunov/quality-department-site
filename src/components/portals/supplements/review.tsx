@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { documentReturnNote, evidenceToken } from "@/lib/supplements/document-return";
 import { useEffect, useState, type ReactNode } from "react";
 import { allowedScoreChoices, facultyRubric, facultyBreakdown, maxFacultyScore, totalFacultyScore, type Scores } from "@/lib/supplements/faculty";
 import { emptyReview, type Application, type ReviewDraft, type Run } from "@/lib/supplements/workspace-types";
@@ -10,11 +12,13 @@ import { completionCopy } from "@/lib/supplements/completion-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 
-export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
+export function ReviewDecisionPanel({ app, locale, run, busy, renderEvidence, onUnsaved }: {
   app: Application; locale: SupplementLocale; run: Run; busy: boolean;
   onUnsaved: (dirty: boolean) => void;
   renderEvidence: (item: Criterion) => ReactNode;
 }) {
+  const upgrade=useTranslations("FacultyUpgrade");
+  const [documentTarget,setDocumentTarget]=useState("");
   const t = facultyCopy[locale];
   const c = getSupplementCopy(locale);
   const [edits,setEdits] = useState<{ version: number; draft: ReviewDraft } | null>(null);
@@ -108,7 +112,7 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
     if (stale) return;
     const info = { id:app.id,ref:draft.ref,note:draft.note,version };
     const action = data.get("action");
-    return action === "revision" ? run("revision",info) : run(action === "save_review" ? "save_review" : "review",{
+    return action === "revision" ? run("revision",{...info,note:documentReturnNote(documentTarget,draft.note)}) : run(action === "save_review" ? "save_review" : "review",{
       ...info,scores:Object.fromEntries(facultyRubric.map(item => [item.id,totals[item.id] ?? 0])),
       breakdown:breakdownFor(action), survey:useSurvey, defense_bonus:defense ? 3 : 0, award_bonus:award ? 4 : 0,
     });
@@ -132,11 +136,17 @@ export function Review({ app, locale, run, busy, renderEvidence, onUnsaved }: {
     }} />
     <div className="evaluation-review-actions">
       <Field label={t.ref}><input name="ref" maxLength={180} value={draft.ref} onChange={e => changeDraft({ref:e.target.value})} /></Field>
+      <Field label={upgrade("returnTarget")}><select value={documentTarget} onChange={event=>setDocumentTarget(event.target.value)}>
+        <option value="">{upgrade("entireCase")}</option>
+        {app.evidence.flatMap(entry=>entry.documents.map((path,index)=><option key={path} value={`${entry.criterion}:${evidenceToken(path)}`}>
+          {entry.criterion} · {facultyRubric.find(item=>item.id===entry.criterion)?.title[locale]} · {t.viewFile} {index+1}
+        </option>))}
+      </select></Field>
       <Field label={c("comments")}><textarea name="note" maxLength={2000} value={draft.note} onChange={e => changeDraft({note:e.target.value})} /></Field>
       <div className="ranking-row">
         <Button primary name="action" value="review" disabled={busy || stale}>{t.conclusion}</Button>
         <Button primary name="action" value="save_review" disabled={busy || stale}>{c("saveReviewDraft")}</Button>
-        <Button name="action" value="revision" disabled={busy || stale}>{c("returnCase")}</Button>
+        <Button name="action" value="revision" disabled={busy || stale || draft.note.trim().length<3 || documentReturnNote(documentTarget,draft.note).length>2000}>{c("returnCase")}</Button>
       </div>
     </div>
   </form>;

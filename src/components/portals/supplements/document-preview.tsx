@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
@@ -7,7 +8,7 @@ import { detectEvidenceFile } from "@/lib/supplements/documents";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 
-type Content = { kind: "pdf"; document: PDFDocumentProxy } | { kind: "image"; url: string };
+type Content = { kind: "pdf"; document: PDFDocumentProxy } | { kind: "image"; url: string } | { kind: "docx"; paragraphs:string[] };
 type Props = {
   file: string;
   title: string;
@@ -20,6 +21,7 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const id = useId();
+  const accreditation = useTranslations("AccreditationUpgrade");
   const t = evaluationUi[locale];
   const [content, setContent] = useState<Content | null>(null);
   const [page, setPage] = useState(1);
@@ -43,6 +45,12 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
       const response = await fetch(signed, { signal: controller.signal, cache: "no-store", referrerPolicy: "no-referrer" });
       if (!response.ok) throw new Error("document");
       const blob = await response.blob();
+      if (/\.docx$/i.test(file)) {
+        const { readDocxParagraphs } = await import("@/lib/supplements/docx-preview");
+        const paragraphs = await readDocxParagraphs(blob);
+        if (!controller.signal.aborted) setContent({kind:"docx",paragraphs});
+        return;
+      }
       const format = await detectEvidenceFile(blob);
       if (!format) throw new Error("document");
       if (controller.signal.aborted) return;
@@ -127,7 +135,10 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
           // Validated JPEG/PNG object URLs never point to a third-party page.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={content.url} alt={title} className="h-auto max-w-full" onError={() => setFailed(true)} /> :
-          <p role="status">{getSupplementCopy(locale)("loading")}</p>}
+          content?.kind === "docx" ? <div className="w-full max-w-3xl space-y-3 rounded-xl bg-card p-4 text-sm leading-7">
+            <p className="text-muted-foreground">{accreditation("textPreview")}</p>
+            {content.paragraphs.map((text,index)=><p className="whitespace-pre-wrap wrap-anywhere" key={index}>{text}</p>)}
+          </div> : <p role="status">{getSupplementCopy(locale)("loading")}</p>}
     </div>
   </dialog>;
 }

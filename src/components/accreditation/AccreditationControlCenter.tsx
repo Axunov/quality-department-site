@@ -1,11 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "@/i18n/routing";
 import { createClient } from "@/lib/supabase/client";
 import type { Locale } from "@/lib/accreditation/specialData";
 import { projectLabel, responsibleLabel } from "@/lib/accreditation/localization";
 import { indicatorHref } from "@/lib/accreditation/workspace";
+
+import { CriticalRisks, ReadinessHeatmap } from "./ReadinessHeatmap";
 
 type Risk = {
   id: string; code: string; project_code: string; status: string; completion_percent: number;
@@ -23,6 +26,9 @@ type Filter = "all" | "overdue" | "revision";
 const pageSize = 15;
 
 export default function AccreditationControlCenter({ locale:l, mode, projectCode="all" }: { locale:Locale; mode:"admin"|"director"; projectCode?:string }) {
+  const upgrade = useTranslations("AccreditationUpgrade");
+  const [view,setView]=useState<"table"|"kanban"|"timeline">("table");
+  const [registryLimit,setRegistryLimit]=useState(60);
   const s = useMemo(() => createClient(), []);
   const [rows,setRows] = useState<Risk[] | null>(null);
   const [loading,setLoading] = useState(true);
@@ -36,10 +42,17 @@ export default function AccreditationControlCenter({ locale:l, mode, projectCode
     let active = true;
     void (async () => {
       try {
-        const {data,error} = await s.from("accreditation_v6_risk")
-          .select("id,code,project_code,status,completion_percent,responsible_label,full_name,responsible_user_id,due_date,overdue,days_left")
-          .order("id");
-        if (active) setRows(error ? null : (data ?? []) as Risk[]);
+        const all: Risk[] = [];
+        const batch = 500;
+        for(let offset=0;active;offset+=batch) {
+          const {data,error}=await s.from("accreditation_v6_risk")
+            .select("id,code,project_code,status,completion_percent,responsible_label,full_name,responsible_user_id,due_date,overdue,days_left")
+            .order("id").range(offset,offset+batch-1);
+          if(error) throw error;
+          all.push(...(data as Risk[]));
+          if(data.length<batch)break;
+        }
+        if(active)setRows(all);
       } catch { if (active) setRows(null); }
       finally { if (active) setLoading(false); }
     })();
@@ -63,6 +76,10 @@ export default function AccreditationControlCenter({ locale:l, mode, projectCode
     approved:unit.items.filter(row=>row.status === "approved").length,
   })).filter(unit=>`${unit.unit} ${unit.name || ""}`.toLowerCase().includes(q.trim().toLowerCase()))
     .sort((a,b)=>b.overdue-a.overdue || b.revision-a.revision || a.progress-b.progress || a.unit.localeCompare(b.unit,l));
+  const matrix = new Map<string,Risk[]>();
+  for(const unit of grouped) matrix.set(unit.unit,[...(matrix.get(unit.unit) ?? []),...unit.items]);
+  const registryRows=grouped.flatMap(unit=>unit.items).sort((a,b)=>
+    (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.code.localeCompare(b.code,l,{numeric:true}));
   const progress = completion(scopedRows);
   const days = scopedRows.filter(row=>row.status !== "approved" && row.days_left !== null && row.days_left >= 0).map(row=>row.days_left ?? 0);
   const avgDays = days.length ? Math.round(days.reduce((sum,day)=>sum+day,0)/days.length) : null;
@@ -81,7 +98,32 @@ export default function AccreditationControlCenter({ locale:l, mode, projectCode
     </div>
     {scopedRows.length > 0 && <p className="mt-3 text-sm text-slate-600">{t.forecast}: {forecast}. {t.method}</p>}
     <label className="mt-5 text-sm font-semibold">{t.search}<input type="search" value={q} maxLength={100} onChange={e=>setQ(e.target.value)} className="mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-3"/></label>
-    <div className="mt-4 grid gap-2">
+    <CriticalRisks rows={scopedRows}/>
+    <ReadinessHeatmap units={[...matrix].map(([unit,items])=>({key:unit,unit,items}))} locale={l}/>
+    <div className="mt-4 flex flex-wrap gap-2" role="group" aria-label={upgrade("view")}>
+      {(["table","kanban","timeline"] as const).map(key=><button key={key} type="button" className="campus-filter"
+        aria-pressed={view===key} onClick={()=>{setView(key);setRegistryLimit(60);}}>{upgrade(key)}</button>)}
+    </div>
+    {view!=="table" && <div className={`mt-4 gap-3 ${view==="kanban"?"grid grid-cols-[repeat(auto-fit,minmax(min(100%,13rem),1fr))]":"grid"}`}>
+      {(view==="kanban" ? Object.keys(statuses) : ["timeline"]).map(key=>{
+        const items = view==="kanban" ? registryRows.filter(row=>row.status===key) : registryRows;
+        return <section key={key} className="rounded-xl border border-border bg-secondary p-3">
+          <h3 className="mb-2 font-bold">{view==="kanban"?statuses[key]:upgrade("timeline")} · {items.length}</h3>
+          <ul className="grid max-h-96 gap-2 overflow-y-auto">
+            {items.slice(0,registryLimit).map(item=>{
+              const href=indicatorHref(item.project_code,item.code);
+              const label=`${item.code} · ${projectLabel(item.project_code,l)}`;
+              return <li key={item.id} className="rounded-lg border border-border bg-card p-2 text-sm">
+                {href?<Link href={href} className="font-bold text-brand hover:underline">{label}</Link>:label}
+                <p className="text-xs text-muted-foreground">{item.due_date ?? t.noDeadline} · {statuses[item.status] ?? item.status}</p>
+              </li>;
+            })}
+          </ul>
+          {items.length>registryLimit&&<button type="button" className="campus-filter mt-2" onClick={()=>setRegistryLimit(value=>value+60)}>{t.more}</button>}
+        </section>;
+      })}
+    </div>}
+    {view==="table" && <div className="mt-4 grid gap-2">
       {grouped.map(unit => {
         const isOpen = expanded === unit.key;
         const items = isOpen ? unit.items.filter(row=>filter === "all" || (filter === "overdue" ? row.overdue : row.status === "revision")).sort((a,b)=>Number(b.overdue)-Number(a.overdue) || (a.due_date ?? "9999").localeCompare(b.due_date ?? "9999") || a.code.localeCompare(b.code,l,{numeric:true})) : [];
@@ -108,6 +150,6 @@ export default function AccreditationControlCenter({ locale:l, mode, projectCode
         </article>;
       })}
       {!grouped.length && <p role="status" className="mt-3 text-sm text-slate-600">{t.empty}</p>}
-    </div>
+    </div>}
   </section>;
 }

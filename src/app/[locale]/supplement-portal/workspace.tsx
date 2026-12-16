@@ -12,7 +12,7 @@ import { AuthForm } from "@/components/portals/supplements/auth-form";
 import { People, StaffEnrollmentForm } from "@/components/portals/supplements/staff";
 import { Button, Field, formString } from "@/components/portals/supplements/form-parts";
 import { Dossier, NewApplication } from "@/components/portals/supplements/dossier";
-import { Accounting } from "@/components/portals/supplements/accounting";
+import { AccountingExportTable } from "@/components/portals/supplements/accounting";
 import { DocumentPreview } from "@/components/portals/supplements/document-preview";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
@@ -190,7 +190,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
         <StaffEnrollmentForm t={t} entries={state.staff_enrollments ?? []} run={run} busy={busy} />
         <People locale={locale} users={state.people} run={run} busy={busy} />
       </details>}
-      {role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
+      {role === "accountant" && <AccountingExportTable locale={locale} payments={state.payments} run={run} busy={busy} />}
       {role !== "accountant" && <div className="evaluation-workspace-grid">
         <aside className="evaluation-registry">
           <div className="evaluation-registry-heading">
@@ -226,6 +226,8 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
           {selected === "new" && role === "teacher" ? <NewApplication locale={locale} run={run} busy={busy} />
             : displayed ? <Dossier key={displayed.id + displayed.status + String(reviewReset)} app={displayed} profile={profile} people={state.people}
               locale={locale} busy={busy} run={run} upload={upload} open={open} onUnsaved={trackUnsaved}
+              publicationNotes={applications.filter(item=>item.owner_id===profile.id&&item.id!==displayed.id)
+                .flatMap(item=>item.evidence.filter(entry=>entry.criterion==="7").map(entry=>entry.note))}
               saveEvidence={build => work(async () => mutate("evidence", await build()), "ok")} />
               : <div className="evaluation-workspace-empty"><Inbox size={27} aria-hidden />{t("chooseCase")}</div>}
         </div>

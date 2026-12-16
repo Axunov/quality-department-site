@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "next-intl";
+import { parseDocumentReturn, evidenceToken } from "@/lib/supplements/document-return";
 import { Eye, FileCheck2, Inbox, Paperclip } from "lucide-react";
 import { useEffect, useState } from "react";
 import { academicYear, facultyRubric, maxFacultyScore } from "@/lib/supplements/faculty";
@@ -7,8 +9,10 @@ import type { Application, Inputs, Profile, Run } from "@/lib/supplements/worksp
 import type { Upload } from "@/lib/supplements/workspace-api";
 import { WorkChecklist, SectionCards, type Criterion } from "@/app/[locale]/supplement-portal/document-checklist";
 import { Button, Field, formString, handleForm } from "./form-parts";
-import { Review } from "./review";
-import { EvidenceEditor } from "./evidence-editor";
+import { ReviewDecisionPanel } from "./review";
+import { EvidenceUploaderModal } from "./evidence-editor";
+import { DossierSummaryCard } from "./DossierSummaryCard";
+import { LiveAllowanceCalculator } from "./LiveAllowanceCalculator";
 import { CaseTimeline } from "./case-timeline";
 import { portalPath } from "@/lib/supplements/portal";
 import { completionCopy } from "@/lib/supplements/completion-copy";
@@ -35,8 +39,8 @@ export function NewApplication({ locale, run, busy }: { locale: SupplementLocale
   </form>;
 }
 
-export function Dossier({ app, profile, people, locale, busy, run, upload, open, saveEvidence, onUnsaved }: {
-  app: Application; profile: Profile; people: Profile[]; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
+export function Dossier({ app, profile, people, locale, busy, run, upload, open, saveEvidence, onUnsaved, publicationNotes }: {
+  publicationNotes:readonly string[]; app: Application; profile: Profile; people: Profile[]; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
   open: (path: string, title: string) => void;
   onUnsaved: (dirty: boolean) => void;
   saveEvidence: (build: () => Promise<Inputs["evidence"]>) => Promise<boolean>;
@@ -44,6 +48,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
   const c = getSupplementCopy(locale);
   const t = facultyCopy[locale];
   const ui = evaluationUi[locale];
+  const upgrade=useTranslations("FacultyUpgrade");
   const [dirty, setDirty] = useState<ReadonlySet<string>>(() => new Set());
   const hasDirty = dirty.size > 0;
   useEffect(() => {
@@ -84,9 +89,11 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
   const completed = new Set(facultyRubric.filter(item => Boolean(evidence.get(item.id)?.note?.trim() || evidence.get(item.id)?.documents.length)).map(item=>item.id));
   const fileCount = app.evidence.reduce((sum, item) => sum + item.documents.length, 0);
+  const returned=app.status==="revision" ? parseDocumentReturn(app.review_note) : null;
   function renderEvidence(item: Criterion) {
     const saved = evidence.get(item.id);
     return <>
+      {returned?.criterion===item.id && <p className="ranking-notice"><strong>{upgrade("documentReturned")}</strong> {returned.comment}</p>}
       {reviewing && !saved && <p className="portal-muted">{t.empty}</p>}
       {app.scores && <p><strong>{app.scores[item.id]} / {item.max}</strong></p>}
       {saved?.note && !editable && <div className={reviewing ? "evaluation-evidence-note" : undefined}>
@@ -94,7 +101,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
         <p className="evaluation-criterion-detail">{saved.note}</p>
       </div>}
       {!!saved?.documents.length && <div className="ranking-row">{saved.documents.map((path,index) =>
-        <span className="ranking-row" key={path}>
+        <span className={`ranking-row ${returned?.criterion===item.id&&returned.file===evidenceToken(path)?"rounded-lg border border-destructive p-2":""}`} key={path}>
           <Button disabled={busy} onClick={() => open(path, `${item.id} · ${item.title[locale]} · ${index+1}`)}>
             <Eye size={16} aria-hidden />
             {t.viewFile} {index+1}
@@ -102,7 +109,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
           {editable && <Button disabled={busy} onClick={() => void run("remove_file",{id:app.id,criterion:item.id,file:path})}>{t.removeFile} {index+1}</Button>}
         </span>)}</div>}
       {editable && saved?.note?.trim() && !saved.documents.length && <p className="portal-muted">{completion.noteOnly}</p>}
-      {editable && <EvidenceEditor locale={locale} savedNote={saved?.note ?? ""} attached={saved?.documents.length ?? 0} busy={busy}
+      {editable && <EvidenceUploaderModal locale={locale} publicationNotes={item.id==="7"?publicationNotes:undefined} savedNote={saved?.note ?? ""} attached={saved?.documents.length ?? 0} busy={busy}
         onDirty={changed => flag(item.id, changed)} save={(note, files) => saveEvidence(async () => {
           if (files.length + (saved?.documents.length ?? 0) > 5) throw new Error("fileError");
           return { id: app.id, criterion: item.id, note, files: files.length ? await upload(app,files) : [] };
@@ -110,13 +117,13 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
     </>;
   }
   return <article className={`evaluation-item p-4 sm:p-5`}>
-    <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
-      <div><h3 className="text-xl font-bold">{app.name}</h3>
-        <p className="portal-muted">{app.faculty} · {app.department} · {app.position}</p></div>
-      <div className="ranking-row"><span className="ranking-tag">{app.academic_year}</span><span className="ranking-tag">{c(app.status)}</span></div>
-    </header>
+    <DossierSummaryCard app={app} locale={locale} />
     <div className="evaluation-stack">
-      {app.review_note && <p className="ranking-notice">{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
+      {app.review_note && <p className="ranking-notice">
+        {returned?.criterion && <strong>{upgrade("documentReturned")} {returned.criterion} · </strong>}
+        {app.review_ref && <strong>{app.review_ref} · </strong>}{returned?.comment ?? app.review_note}
+      </p>}
+      {owner && <LiveAllowanceCalculator locale={locale} official={app.total} covered={completed} />}
       {app.decision_ref && <div className="ranking-notice">
         <strong>{app.decision_ref}</strong>
         {app.decision_note && <p>{app.decision_note}</p>}
@@ -179,7 +186,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
         </div>
       </form>}
       {reviewing
-        ? <Review app={app} locale={locale} run={run} busy={busy} renderEvidence={renderEvidence} onUnsaved={onUnsaved} />
+        ? <ReviewDecisionPanel app={app} locale={locale} run={run} busy={busy} renderEvidence={renderEvidence} onUnsaved={onUnsaved} />
         : <WorkChecklist locale={locale} completed={completed} renderItem={renderEvidence} />}
       {deciding && <a className="evaluation-text-link" href="#faculty-final-decision">{t.finalDecision}</a>}
       {editable && <>

@@ -18,6 +18,7 @@ export default function SiteChrome({ children, supplementHref }: { children: Rea
   const workspace = pathname === "/admin" || pathname.startsWith("/admin/") ||
     pathname === "/teacher" || pathname === "/faculty-ranking/manage" ||
     (pathname === "/student" || (pathname.startsWith("/student/") && pathname !== "/student/login")) ||
+    pathname === "/supplement-portal/publications" ||
     portalAreas.some(area => area !== "registration" && pathname === `/supplement-portal/${area}`) ||
     (accreditationEnabled && accreditationWorkspace);
   if (workspace) {

@@ -9,7 +9,7 @@ import { Button, Field, formString, handleForm } from "./form-parts";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 
-export function Accounting({ payments, locale, busy, run }: { payments: Payment[]; locale: SupplementLocale; busy: boolean; run: Run }) {
+export function AccountingExportTable({ payments, locale, busy, run }: { payments: Payment[]; locale: SupplementLocale; busy: boolean; run: Run }) {
   const c = getSupplementCopy(locale);
   const t = facultyCopy[locale];
   const ui = evaluationUi[locale];
@@ -49,14 +49,20 @@ export function Accounting({ payments, locale, busy, run }: { payments: Payment[
     </div>
     {failed && <p className="ranking-error" role="alert">{ui.reportError}</p>}
     {!payments.length && <p className="portal-muted">{c("noCases")}</p>}
-    {payments.map(row => <div className="evaluation-item" key={row.id}>
-      <strong>{row.name} · {row.department} · {row.total} / {maxFacultyScore}</strong>
-      <p>{row.academic_year} · {row.decision_ref}</p>
-      {row.booked_ref ? <p>{t.received} · {row.booked_ref}</p> : <form className="ranking-row"
-        onSubmit={handleForm(data => run("book",{id:row.id,ref:formString(data,"ref")}))}>
-        <Field label={t.receipt}><input name="ref" minLength={2} maxLength={180} required /></Field>
-        <Button primary disabled={busy}>{t.record}</Button>
-      </form>}
-    </div>)}
+    {!!payments.length && <div className="ranking-table-scroll rounded-xl border border-border">
+      <table>
+        <caption className="sr-only">{t.report}</caption>
+        <thead><tr>{[c("fullName"),c("year"),t.total,t.decisionRef,t.receipt].map(label=><th scope="col" key={label}>{label}</th>)}</tr></thead>
+        <tbody>{payments.map(row => <tr key={row.id}>
+          <th scope="row"><strong>{row.name}</strong><small>{row.department}</small></th>
+          <td>{row.academic_year}</td><td>{row.total} / {maxFacultyScore}</td><td>{row.decision_ref}</td>
+          <td>{row.booked_ref ? <span>{t.received} · {row.booked_ref}</span> : <form className="ranking-row"
+            onSubmit={handleForm(data => run("book",{id:row.id,ref:formString(data,"ref")}))}>
+            <Field label={t.receipt}><input name="ref" minLength={2} maxLength={180} required /></Field>
+            <Button primary disabled={busy}>{t.record}</Button>
+          </form>}</td>
+        </tr>)}</tbody>
+      </table>
+    </div>}
   </section>;
 }

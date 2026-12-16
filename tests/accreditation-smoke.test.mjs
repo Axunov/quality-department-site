@@ -13,7 +13,7 @@ test("login and protected role routing are present",async()=>{
   assert.match(login,/signInWithPassword/);assert.match(director,/p\.role!=="director"/);
 });
 test("document upload is private and versioned",async()=>{
-  const monitor=await read("src/components/accreditation/ComplexIndicatorMonitor.tsx");
+  const monitor=await read("src/components/accreditation/IndicatorDetail.tsx");
   assert.match(monitor,/accreditation-v3-evidence/);assert.match(monitor,/version/);assert.match(monitor,/createSignedUrl/);
 });
 test("V6 provides operations requested by accreditation workflow",async()=>{
@@ -44,7 +44,9 @@ test("new control matrix, priority queue and saved response checklist are wired"
   assert.match(queue,/Что сделать в первую очередь/);assert.match(queue,/scope:"mine",indicator:x.code/);
   assert.match(assistant,/localStorage/);assert.match(assistant,/Подготовка ответа/);
   assert.match(admin,/AccreditationControlCenter/);assert.match(director,/AccreditationControlCenter/);
-  assert.match(head,/MyPriorityQueue/);assert.match(complex,/EmployeeEvidenceAssistant/);assert.match(special,/EmployeeEvidenceAssistant/);
+  assert.match(head,/MyPriorityQueue/);
+  assert.match(complex,/IndicatorRegistry/);assert.match(special,/IndicatorRegistry/);
+  assert.match(await read("src/components/accreditation/IndicatorDetail.tsx"),/EmployeeEvidenceAssistant/);
 });
 test("V7 collaboration, safe file deletion, Excel control and director trends are wired",async()=>{
   const [sql,bulk,collab,director,complex,special]=await Promise.all([
@@ -54,7 +56,11 @@ test("V7 collaboration, safe file deletion, Excel control and director trends ar
   assert.match(bulk,/sheet_to_json/);assert.match(bulk,/Предварительная проверка/);assert.match(bulk,/unknownCode/);
   assert.match(collab,/accreditation_v7_comments/);assert.match(collab,/accreditation_v7_tasks/);assert.match(collab,/complete_task/);
   assert.match(director,/Режим презентации/);assert.match(director,/previousProgress/);
-  assert.match(complex,/multiple accept/);assert.match(special,/multiple accept/);assert.match(complex,/removeDoc/);
+  assert.match(complex,/IndicatorRegistry/);assert.match(special,/IndicatorRegistry/);
+  const detail=await read("src/components/accreditation/IndicatorDetail.tsx");
+  assert.match(detail,/multiple disabled/);
+  assert.match(detail,/storage\.from\(bucket\)\.remove/);
+  assert.match(detail,/accreditation_v3_documents"\)\.delete/);
 });
 test("V7.1 provides localized username access without weakening anonymous security",async()=>{
   const [sql,login,route,gate,accounts,labels]=await Promise.all([
@@ -76,7 +82,9 @@ test("V7.2 self-registration requires approval and excludes director role",async
 test("V7.2 keeps accreditation projects isolated in dashboards and storage",async()=>{
   const [admin,director,control,operations,bulk,complex,special]=await Promise.all([read("src/components/accreditation/AdminAccreditation.tsx"),read("src/components/accreditation/DirectorDashboard.tsx"),read("src/components/accreditation/AccreditationControlCenter.tsx"),read("src/components/accreditation/DirectorOperations.tsx"),read("src/components/accreditation/BulkAssignment.tsx"),read("src/components/accreditation/ComplexIndicatorMonitor.tsx"),read("src/components/accreditation/SpecialIndicatorMonitor.tsx")]);
   for(const source of [admin,director,control,operations,bulk])assert.match(source,/projectCode|scope/);
-  assert.match(complex,/\$\{userId\}\/complex\/\$\{st\.id\}/);assert.match(special,/\$\{userId\}\/\$\{projectCode\}\/\$\{st\.id\}/);
+  assert.match(complex,/projectCode="complex"/);assert.match(special,/projectCode: string/);assert.match(special,/\.\.\.props/);
+  const detail=await read("src/components/accreditation/IndicatorDetail.tsx");
+  assert.match(detail,/\$\{access\}\/\$\{projectCode\}\/\$\{id\}/);
 });
 test("all 272 complex indicators have matching RU UZ and EN records",async()=>{
   const files=await Promise.all([read("src/lib/accreditation/complexData.ts"),read("src/lib/accreditation/complexDataUz.ts"),read("src/lib/accreditation/complexDataEn.ts")]);
