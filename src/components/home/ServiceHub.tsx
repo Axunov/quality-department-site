@@ -48,7 +48,7 @@ export function ServiceHub({ locale, supplementHref = "/supplement-portal" }: { 
     { href: "/portal", label: labels("openAccount"), icon: LayoutDashboard },
   ];
 
-  return <section id="services" className="container-main grid gap-3 py-8 sm:py-12" aria-labelledby={titleId}>
+  return <section id="services" className="container-main grid scroll-mt-28 gap-3 py-8 sm:py-12" aria-labelledby={titleId}>
     <h2 id={titleId} className="mb-1 text-2xl font-extrabold leading-tight text-foreground sm:text-3xl">{labels("services")}</h2>
     <div className="grid min-w-0 gap-3 md:grid-cols-[1.18fr_1fr]">
       <Link href={supplementHref} className="group grid content-start gap-4 rounded-[var(--radius-xl)] border border-transparent bg-academic px-5 py-6 !text-white shadow-panel sm:p-8">

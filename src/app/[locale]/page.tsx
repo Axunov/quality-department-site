@@ -2,6 +2,7 @@ import { accreditationEnabled } from "@/lib/accreditation/availability";
 import { NewsCover } from "@/components/news/NewsCover";
 import { NewsViews } from "@/components/news/NewsViews";
 import Image from "next/image";
+import { getTranslations } from "next-intl/server";
 import { ArrowUpRight, ShieldCheck } from "lucide-react";
 import { Link } from "@/i18n/routing";
 import { getNews } from "@/services/news.service";
@@ -25,7 +26,9 @@ const copy = {
 export default async function HomePage({params}:{params:Promise<{locale:string}>}) {
  const {locale}=await params; const l=locale==='uz'||locale==='en'?locale:'ru'; const t=copy[l];
  const supplementHref = supplementPortalLink(l);
- const [news,documents,snapshots]=await Promise.all([getNews(3),getDocuments(3),instituteSnapshots()]);
+ const [news, documents, snapshots, shell] = await Promise.all([
+   getNews(3), getDocuments(3), instituteSnapshots(), getTranslations({ locale: l, namespace: "PortalShell" }),
+ ]);
  const dateLocale=l==='uz'?'uz-UZ':l==='en'?'en-GB':'ru-RU';
  return <main className="public-main home-modern">
   <section className="home-hero qd-hero-mesh">
@@ -34,6 +37,9 @@ export default async function HomePage({params}:{params:Promise<{locale:string}>
    <div className="container-main hero-campus-content">
     <div className="hero-copy"><p className="hero-eyebrow">{t.name}</p><h1 className="hero-title">{t.title}</h1><p className="hero-description">{t.text}</p>
 
+     <a href="#services" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-4 py-2 text-sm font-bold !text-[#123858] hover:bg-blue-100">
+      {shell("services")}<ArrowUpRight size={16} aria-hidden />
+     </a>
      <p className="hero-privacy"><ShieldCheck size={18} aria-hidden="true"/><span>{t.privacy}</span></p>
     </div>
     <p className="hero-campus-caption"><span>{l==='uz'?'Bizning institut':l==='en'?'Our institute':'Наш институт'}</span>{l==='uz'?"SBUMIPTK · Toşkent":l==='en'?'SBUMIPTK · Tashkent':'СБУМИПТК · Ташкент'}</p>
