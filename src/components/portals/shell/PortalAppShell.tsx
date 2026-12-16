@@ -65,10 +65,10 @@ export function PortalAppShell({ title, locale, groups, supplementHref, children
   return <div className="min-h-dvh bg-background text-foreground">
     <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-border bg-card px-3 py-2 md:px-6">
       <div className="flex min-w-0 flex-1 items-center gap-2">
-        <Button ref={mobileTrigger} type="button" variant="outline" size="icon-lg" className="size-11 lg:hidden"
+        <Button ref={mobileTrigger} type="button" variant="secondary" size="icon-lg" className="size-11 lg:hidden"
           aria-label={t(mobileOpen ? "closeMenu" : "openMenu")} aria-expanded={mobileOpen} aria-controls={sidebarId}
           onClick={() => setMobileOpen(value => !value)}>{mobileOpen ? <X aria-hidden /> : <PanelLeft aria-hidden />}</Button>
-        <Button type="button" variant="outline" size="icon-lg" className="hidden size-11 lg:inline-flex"
+        <Button type="button" variant="secondary" size="icon-lg" className="hidden size-11 lg:inline-flex"
           aria-label={t(desktopCollapsed ? "openMenu" : "closeMenu")} aria-expanded={!desktopCollapsed} aria-controls={sidebarId}
           onClick={() => setDesktopCollapsed(value => !value)}><PanelLeft aria-hidden /></Button>
         <nav aria-label={t("breadcrumbs")} className="flex min-w-0 flex-wrap items-center gap-x-2 text-sm">
@@ -82,7 +82,7 @@ export function PortalAppShell({ title, locale, groups, supplementHref, children
         </nav>
       </div>
       <div className="flex flex-wrap items-center gap-2" aria-label={t("toolbar")}>
-        <Button ref={searchTrigger} type="button" variant="outline" size="icon-lg" className="size-11"
+        <Button ref={searchTrigger} type="button" variant="secondary" size="icon-lg" className="size-11"
           aria-label={t("search")} aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" onClick={openSearch}>
           <Search aria-hidden />
         </Button>

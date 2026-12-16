@@ -2,7 +2,8 @@
 
 import { SkeletonGrid } from "@/components/motion/UnifiedMotion";
 import { useEffect, useState } from "react";
-import { useRouter } from "@/i18n/routing";
+import { Bell, ClipboardList, MailPlus } from "lucide-react";
+import { Link, useRouter } from "@/i18n/routing";
 
 type Profile = {
   resolved_group_name: string;
@@ -160,12 +161,19 @@ export default function StudentDashboard({ locale }: { locale: string }) {
       </div>
 
       <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        <button onClick={()=>router.push("/student/appeals")} className="rounded-2xl bg-blue-700 p-5 text-left font-black text-white shadow-sm"><span className="block text-2xl">✉️</span><span className="mt-2 block">{t.writeAppeal}</span></button>
-        <button onClick={()=>router.push("/student/appeals")} className="rounded-2xl border border-slate-200 bg-white p-5 text-left font-black text-slate-900 shadow-sm"><span className="block text-2xl">📋</span><span className="mt-2 block">{t.myAppeals}</span></button>
-        <button onClick={()=>router.push("/student/notifications")} className="relative rounded-2xl border border-slate-200 bg-white p-5 text-left font-black text-slate-900 shadow-sm"><span className="block text-2xl">🔔</span><span className="mt-2 block">{t.notifications}</span>{unread>0&&<span className="absolute right-4 top-4 rounded-full bg-red-600 px-2.5 py-1 text-xs text-white">{unread}</span>}</button>
+        <Link href="/student/appeals" className="flex items-center gap-3 rounded-xl bg-primary p-5 font-bold !text-white hover:bg-[var(--primary-light)]">
+          <MailPlus aria-hidden className="size-5 shrink-0" />{t.writeAppeal}
+        </Link>
+        <Link href="/student/appeals" className="flex items-center gap-3 rounded-xl border border-border bg-card p-5 font-bold text-foreground hover:border-brand">
+          <ClipboardList aria-hidden className="size-5 shrink-0 text-brand" />{t.myAppeals}
+        </Link>
+        <Link href="/student/notifications" className="flex items-center gap-3 rounded-xl border border-border bg-card p-5 font-bold text-foreground hover:border-brand">
+          <Bell aria-hidden className="size-5 shrink-0 text-brand" />{t.notifications}
+          {unread > 0 && <span className="ms-auto rounded-full bg-destructive px-2 py-0.5 text-xs font-bold text-white">{unread}</span>}
+        </Link>
       </div>
 
-      <p className="mt-7 rounded-2xl border border-cyan-200 bg-cyan-50 p-5 text-sm leading-6 text-cyan-950">
+      <p className="mt-7 rounded-xl border border-border bg-secondary p-5 text-sm leading-6 text-foreground">
         {t.privacy}
       </p>
 
@@ -174,7 +182,7 @@ export default function StudentDashboard({ locale }: { locale: string }) {
         <article className="mt-5 overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm">
           <div className="grid gap-6 p-6 sm:p-8 lg:grid-cols-[1fr_auto] lg:items-center">
             <div>
-              <p className="text-xs font-black uppercase tracking-[.18em] text-cyan-700">
+              <p className="text-xs font-black uppercase tracking-[.18em] text-brand">
                 {profile.teacher_survey_title || t.survey}
               </p>
               <h3 className="mt-2 text-2xl font-black text-slate-900">{t.survey}</h3>
