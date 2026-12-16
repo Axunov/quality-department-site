@@ -127,7 +127,23 @@ export function PortalAppShell({ title, locale, groups, supplementHref, children
     </div>
 
     <dialog ref={dialog} className="quick-search border-border bg-card text-foreground" aria-labelledby={dialogTitle}
-      onClose={() => { setQuery(""); searchTrigger.current?.focus(); }}>
+      onClose={() => { setQuery(""); searchTrigger.current?.focus(); }}
+      onKeyDown={event => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          event.stopPropagation();
+          event.currentTarget.close();
+        }
+        if ((event.key === "ArrowDown" || event.key === "ArrowUp") && !event.altKey) {
+          const links = Array.from(event.currentTarget.querySelectorAll<HTMLElement>("[data-command]"));
+          const active = links.indexOf(document.activeElement as HTMLElement);
+          if (links.length === 0 || (active < 0 && event.target !== input.current)) return;
+          event.preventDefault();
+          if (event.key === "ArrowDown") links[Math.min(links.length - 1, active + 1)].focus();
+          else if (active > 0) links[active - 1].focus();
+          else input.current?.focus();
+        }
+      }}>
       <div className="flex items-center justify-between gap-2 border-b border-border p-4">
         <h2 id={dialogTitle} className="font-bold">{t("search")}</h2>
         <kbd className="ms-auto hidden rounded border border-border px-2 text-xs text-muted-foreground sm:inline">Ctrl / ⌘ + K</kbd>
@@ -136,11 +152,6 @@ export function PortalAppShell({ title, locale, groups, supplementHref, children
       <div className="grid gap-3 p-4">
         <input ref={input} type="search" aria-label={t("searchHint")} placeholder={t("searchHint")} value={query} maxLength={100}
           onChange={event => setQuery(event.target.value)}
-          onKeyDown={event => {
-            if (event.key !== "ArrowDown") return;
-            event.preventDefault();
-            dialog.current?.querySelector<HTMLElement>("[data-command]")?.focus();
-          }}
           className="w-full rounded-lg border border-border bg-background px-3 py-2.5" />
         {results.length ? <ul className="grid max-h-[46dvh] gap-1 overflow-y-auto">
           {results.map(item => <li key={item.href}>
