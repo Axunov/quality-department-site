@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
 import { MessageCircle, X } from "lucide-react";
 import { type AppealLocale } from "@/lib/appealHelp";
 import { chatSuggestions, matchSiteTopic, siteChatAnswer, siteChatLink } from "@/lib/publicSiteChat";
@@ -14,7 +15,8 @@ const labels = {
 type Answer = NonNullable<ReturnType<typeof siteChatAnswer>>;
 type Message = {id:number; question: string; answer: Answer | null; generated?: string};
 
-export default function PublicSiteChat({locale, onAppealsPage=false}: {locale:AppealLocale;onAppealsPage?:boolean}) {
+export default function PublicSiteChat({locale, onAppealsPage=false, placement="floating"}: {locale:AppealLocale;onAppealsPage?:boolean;placement?:"floating"|"inline"}) {
+  const inline = placement === "inline";
   const [open,setOpen] = useState(false);
   const [tipDismissed,setTipDismissed] = useState(false);
   const [input,setInput] = useState("");
@@ -57,7 +59,8 @@ export default function PublicSiteChat({locale, onAppealsPage=false}: {locale:Ap
   function submit(event:FormEvent){event.preventDefault();void ask(input);}
 
   return <div
-    className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 flex flex-col items-end gap-3"
+    className={inline ? "rounded-xl border border-border bg-card p-4 shadow-panel sm:p-5" :
+      "fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] z-40 flex flex-col items-end gap-3"}
     onKeyDown={event=>{
       if(event.key!=="Escape")return;
       event.preventDefault();
@@ -66,20 +69,26 @@ export default function PublicSiteChat({locale, onAppealsPage=false}: {locale:Ap
       else setTipDismissed(true);
     }}
   >
+    {inline && <div className="mb-3">
+      <h2 className="text-lg font-bold">{t("title")}</h2>
+      <p className="text-sm text-muted-foreground">{t("intro")}</p>
+    </div>}
     <div className="group relative order-2" onPointerLeave={()=>setTipDismissed(false)} onBlur={()=>setTipDismissed(false)}>
-      <button
+      <Button
         ref={launcherRef}
+        size={inline ? "lg" : "icon-lg"}
         type="button"
         aria-label={t(open?"close":"open")}
         aria-expanded={open}
         aria-controls={open?"site-chat-body":undefined}
-        aria-describedby={!open && !tipDismissed?"site-chat-tooltip":undefined}
-        className="grid size-14 place-items-center rounded-full border border-white/30 bg-blue-700 text-white shadow-lg ring-1 ring-slate-900/10 transition-colors hover:bg-blue-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600 dark:bg-blue-600 dark:hover:bg-blue-500"
+        aria-describedby={!inline && !open && !tipDismissed?"site-chat-tooltip":undefined}
+        className={inline ? "min-h-11 px-4" : "size-14 rounded-full shadow-panel [&_svg]:size-6"}
         onClick={()=>{if(open)closeChat();else setOpen(true);}}
       >
         {open?<X aria-hidden="true" className="size-6"/>:<MessageCircle aria-hidden="true" className="size-6"/>}
-      </button>
-      {!open && !tipDismissed && <div id="site-chat-tooltip" role="tooltip" className="invisible absolute right-full top-1/2 w-max max-w-[min(17rem,calc(100vw-6rem))] -translate-y-1/2 pr-2 opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
+        {inline && t(open ? "close" : "open")}
+      </Button>
+      {!inline && !open && !tipDismissed && <div id="site-chat-tooltip" role="tooltip" className="invisible absolute right-full top-1/2 w-max max-w-[min(17rem,calc(100vw-6rem))] -translate-y-1/2 pr-2 opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100">
         <div className="rounded-xl bg-slate-900 px-3 py-2 text-white shadow-lg dark:bg-slate-100 dark:text-slate-900">
           <p className="text-sm font-bold">{t("open")}</p>
           <p className="mt-0.5 text-xs leading-relaxed">{t("intro")}</p>
@@ -87,8 +96,10 @@ export default function PublicSiteChat({locale, onAppealsPage=false}: {locale:Ap
       </div>}
     </div>
     {open && <section id="site-chat-body" aria-labelledby="site-chat-title"
-      className="max-h-[min(36rem,calc(100dvh-max(1rem,env(safe-area-inset-bottom))-5.25rem))] w-[min(26rem,calc(100vw-max(1rem,env(safe-area-inset-left))-max(1rem,env(safe-area-inset-right))))] overflow-y-auto overscroll-contain rounded-2xl border border-blue-200 bg-white text-slate-900 shadow-2xl dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-      <div className="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-slate-200 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+      className={inline ?
+        "mt-4 max-h-[min(36rem,75dvh)] max-w-[45rem] overflow-y-auto overscroll-contain rounded-xl border border-border bg-card" :
+        "max-h-[min(36rem,calc(100dvh-max(1rem,env(safe-area-inset-bottom))-5.25rem))] w-[min(26rem,calc(100vw-max(1rem,env(safe-area-inset-left))-max(1rem,env(safe-area-inset-right))))] overflow-y-auto overscroll-contain rounded-2xl border border-border bg-card shadow-panel"}>
+      <div className="sticky top-0 z-10 flex items-start justify-between gap-2 border-b border-border bg-card px-4 py-3">
         <div className="min-w-0">
           <h2 ref={headingRef} tabIndex={-1} id="site-chat-title" className="text-lg font-black">{t("title")}</h2>
           <p className="mt-0.5 text-sm text-slate-600 dark:text-slate-300">{t("intro")}</p>

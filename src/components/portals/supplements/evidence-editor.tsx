@@ -6,7 +6,6 @@ import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { documentAccept, documentMaxBytes } from "@/lib/supplements/documents";
-import { supplementStyles as styles } from "@/components/portals/styles";
 import { Button, Field } from "./form-parts";
 
 type Props = {
@@ -62,16 +61,16 @@ export function EvidenceEditor({ locale, savedNote, attached, busy, onDirty, sav
     {files.length > 0 && <ul className="grid gap-1 text-sm">
       {files.map((file,index) => <li key={index} className="flex flex-wrap items-center gap-2 [overflow-wrap:anywhere]">
         <span className="min-w-0">{file.name}</span>
-        <button type="button" disabled={busy} className={styles.textLink} onClick={() => {
+        <button type="button" disabled={busy} className="evaluation-text-link" onClick={() => {
           const next = files.filter((_, position) => position !== index);
           setFiles(next); setInvalid(false); onDirty(currentNote !== savedNote || next.length > 0);
         }}>{t.removeFile}</button>
       </li>)}
     </ul>}
-    {invalid && <p className={styles.error} role="alert">{c("fileError")}</p>}
-    <div className={styles.row}>
+    {invalid && <p className="ranking-error" role="alert">{c("fileError")}</p>}
+    <div className="ranking-row">
       <Button primary disabled={busy || !dirty}>{c("save")}</Button>
-      {dirty && <span role="status" className={styles.help}>{ui.unsaved}</span>}
+      {dirty && <span role="status" className="portal-muted">{ui.unsaved}</span>}
     </div>
   </form>;
 }

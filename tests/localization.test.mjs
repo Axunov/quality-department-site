@@ -17,7 +17,10 @@ function load(file) {
   const compiled = {exports:{}}; cache.set(file,compiled);
   const source = ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
   const localRequire = id => {
-    if (id === 'next-intl') return {useLocale:()=>language};
+    if (id === 'next-intl') return {useLocale:()=>language,useTranslations:(namespace)=>{
+      const dictionary=JSON.parse(fs.readFileSync(path.resolve('messages',language+'.json'),'utf8'));
+      return key=>{assert.ok(dictionary[namespace]?.[key],language+': '+namespace+'.'+key);return dictionary[namespace][key];};
+    }};
     if (id === '@/i18n/routing') return {Link:({children,href,...props})=>React.createElement('a',{href,...props},children)};
     if (id === 'next/script') return {__esModule:true,default:()=>null};
     if (id === '@/lib/supabase/client') return {createClient:()=>({})};

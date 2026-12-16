@@ -1,14 +1,14 @@
 import { supplementPortalLink } from "@/lib/supplements/portal-config";
-import { portalText } from "@/lib/supplements/copy";
-import { ArrowUpRight, GraduationCap, Landmark, ShieldCheck, Users } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { accountDestinations } from "@/components/layout/account-destinations";
 import { Link } from "@/i18n/routing";
-import { portalLocale, portalRoles, portalUI } from "@/data/portal";
-
-const icons = { student: GraduationCap, teacher: Users, accreditation: Landmark, admin: ShieldCheck };
+import { portalLocale, portalUI } from "@/data/portal";
 
 export default async function PortalPage({ params }: { params: Promise<{ locale: string }> }) {
   const locale = portalLocale((await params).locale);
   const t = portalUI[locale];
+  const shell = await getTranslations({ locale, namespace: "PortalShell" });
   return (
     <main className="container-main pb-16 pt-10 sm:pt-14">
       <header className="campus-banner">
@@ -17,22 +17,16 @@ export default async function PortalPage({ params }: { params: Promise<{ locale:
         <p className="mt-4 max-w-xl text-base leading-7">{t.description}</p>
       </header>
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        <Link className="campus-card" href={supplementPortalLink(locale)}>
-          <GraduationCap aria-hidden className="text-blue-600" size={26} />
-          <h2 className="mt-5 text-xl font-bold">{portalText[locale].teacher}</h2>
-          <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-600">{portalText[locale].teacherHelp}</p>
-          <span className="flex items-center gap-2 font-bold text-blue-700">{t.enter}<ArrowUpRight size={16} aria-hidden /></span>
-        </Link>
-        {portalRoles.map(({ id, href }) => {
-          const Icon = icons[id];
-          const [title, description] = t[id];
-          return <Link className="campus-card" href={href} key={id}>
-            <Icon aria-hidden="true" className="text-blue-600" size={26} />
-            <h2 className="mt-5 text-xl font-bold">{title}</h2>
-            <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-slate-600">{description}</p>
-            <span className="flex items-center gap-2 font-semibold text-blue-700">{t.enter}<ArrowUpRight size={17} aria-hidden="true" /></span>
-          </Link>;
-        })}
+        {accountDestinations(locale, supplementPortalLink(locale)).map(({ id, href, label, description, icon: Icon, public: isPublic }) =>
+          <Link className="campus-card hover:border-brand" href={href} key={id}>
+            <Icon aria-hidden className="text-brand" size={26} />
+            <h2 className="mt-5 text-xl font-bold">{label}</h2>
+            <p className="mb-5 mt-2 flex-1 text-sm leading-6 text-muted-foreground">{description}</p>
+            <span className="flex items-center gap-2 font-semibold text-brand">
+              {isPublic ? shell("publicRanking") : t.enter}<ArrowUpRight size={17} aria-hidden />
+            </span>
+          </Link>
+        )}
       </div>
       <section className="mt-8" aria-labelledby="portal-public">
         <h2 id="portal-public" className="text-lg font-bold">{t.publicTitle}</h2>

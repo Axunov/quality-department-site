@@ -15,11 +15,10 @@ import { completionCopy } from "@/lib/supplements/completion-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
-import { supplementStyles as styles } from "@/components/portals/styles";
 
 function CaseFields({ locale, app }: { locale: SupplementLocale; app?: Application }) {
   const t = facultyCopy[locale];
-  return <div className={styles.grid}>
+  return <div className="evaluation-grid">
     <Field label={t.faculty}><input name="faculty" defaultValue={app?.faculty} minLength={2} maxLength={160} required /></Field>
     <Field label={t.position}><input name="position" defaultValue={app?.position} minLength={2} maxLength={160} required /></Field>
   </div>;
@@ -27,7 +26,7 @@ function CaseFields({ locale, app }: { locale: SupplementLocale; app?: Applicati
 
 export function NewApplication({ locale, run, busy }: { locale: SupplementLocale; run: Run; busy: boolean }) {
   const t = getSupplementCopy(locale);
-  return <form className={styles.stack} onSubmit={handleForm(data => run("create", {
+  return <form className="evaluation-stack" onSubmit={handleForm(data => run("create", {
     faculty:formString(data,"faculty"), position:formString(data,"position"),
   }))}>
     <h3>{t("newCase")} · {academicYear}</h3>
@@ -66,16 +65,16 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
   const editable = owner && (app.status === "draft" || app.status === "revision");
   const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
   const deciding = !owner && app.status === "reviewed" && app.can_finalize;
-  if (app.approved_summary) return <article className={styles.item}>
+  if (app.approved_summary) return <article className="evaluation-item">
     <h3>{app.name} · {app.academic_year}</h3>
-    <p className={styles.help}>{app.faculty} · {app.department} · {app.position}</p>
-    <div className={styles.stack}>
-      <p><span className={styles.status}>{c("approved")}</span></p>
-      {app.total !== null && <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>}
+    <p className="portal-muted">{app.faculty} · {app.department} · {app.position}</p>
+    <div className="evaluation-stack">
+      <p><span className="ranking-tag">{c("approved")}</span></p>
+      {app.total !== null && <div className="evaluation-metric"><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>}
       {app.decision_ref && <p>{t.decisionRef} · {app.decision_ref}</p>}
     </div>
   </article>;
-  if (app.can_claim) return <article className={styles.workspaceEmpty}>
+  if (app.can_claim) return <article className="evaluation-workspace-empty">
     <Inbox size={27} aria-hidden /><h3>{app.name}</h3>
     <p>{app.faculty} · {app.department} · {app.academic_year}</p>
     <p>{c("claimHelp")}</p>
@@ -88,21 +87,21 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
   function renderEvidence(item: Criterion) {
     const saved = evidence.get(item.id);
     return <>
-      {reviewing && !saved && <p className={styles.help}>{t.empty}</p>}
+      {reviewing && !saved && <p className="portal-muted">{t.empty}</p>}
       {app.scores && <p><strong>{app.scores[item.id]} / {item.max}</strong></p>}
-      {saved?.note && !editable && <div className={reviewing ? styles.evidenceNote : undefined}>
+      {saved?.note && !editable && <div className={reviewing ? "evaluation-evidence-note" : undefined}>
         {reviewing && <strong>{t.submittedNote}</strong>}
-        <p className={styles.criterionDetail}>{saved.note}</p>
+        <p className="evaluation-criterion-detail">{saved.note}</p>
       </div>}
-      {!!saved?.documents.length && <div className={styles.row}>{saved.documents.map((path,index) =>
-        <span className={styles.row} key={path}>
+      {!!saved?.documents.length && <div className="ranking-row">{saved.documents.map((path,index) =>
+        <span className="ranking-row" key={path}>
           <Button disabled={busy} onClick={() => open(path, `${item.id} · ${item.title[locale]} · ${index+1}`)}>
             <Eye size={16} aria-hidden />
             {t.viewFile} {index+1}
           </Button>
           {editable && <Button disabled={busy} onClick={() => void run("remove_file",{id:app.id,criterion:item.id,file:path})}>{t.removeFile} {index+1}</Button>}
         </span>)}</div>}
-      {editable && saved?.note?.trim() && !saved.documents.length && <p className={styles.help}>{completion.noteOnly}</p>}
+      {editable && saved?.note?.trim() && !saved.documents.length && <p className="portal-muted">{completion.noteOnly}</p>}
       {editable && <EvidenceEditor locale={locale} savedNote={saved?.note ?? ""} attached={saved?.documents.length ?? 0} busy={busy}
         onDirty={changed => flag(item.id, changed)} save={(note, files) => saveEvidence(async () => {
           if (files.length + (saved?.documents.length ?? 0) > 5) throw new Error("fileError");
@@ -110,28 +109,28 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
         })} />}
     </>;
   }
-  return <article className={`${styles.item} p-4 sm:p-5`}>
+  return <article className={`evaluation-item p-4 sm:p-5`}>
     <header className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
       <div><h3 className="text-xl font-bold">{app.name}</h3>
-        <p className={styles.help}>{app.faculty} · {app.department} · {app.position}</p></div>
-      <div className={styles.row}><span className={styles.status}>{app.academic_year}</span><span className={styles.status}>{c(app.status)}</span></div>
+        <p className="portal-muted">{app.faculty} · {app.department} · {app.position}</p></div>
+      <div className="ranking-row"><span className="ranking-tag">{app.academic_year}</span><span className="ranking-tag">{c(app.status)}</span></div>
     </header>
-    <div className={styles.stack}>
-      {app.review_note && <p className={styles.notice}>{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
-      {app.decision_ref && <div className={styles.notice}>
+    <div className="evaluation-stack">
+      {app.review_note && <p className="ranking-notice">{app.review_ref && <strong>{app.review_ref} · </strong>}{app.review_note}</p>}
+      {app.decision_ref && <div className="ranking-notice">
         <strong>{app.decision_ref}</strong>
         {app.decision_note && <p>{app.decision_note}</p>}
         {app.decision_by && <p>{t.decisionBy} {app.decision_by}</p>}
       </div>}
       {app.scores && <>
         {app.reviewer_name && <p>{c("reviewer")}: {app.reviewer_name}</p>}
-        <div className={styles.metric}><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>
+        <div className="evaluation-metric"><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>
         <SectionCards locale={locale} scores={app.scores} />
         {!!app.defense_bonus && <p>{t.defense}</p>}{!!app.award_bonus && <p>{t.award}</p>}
       </>}
       {editable && <>
-        <details className={styles.item}><summary>{t.faculty} · {t.position}</summary>
-          <form className={styles.stack} onSubmit={handleForm(data => run("case_details", {
+        <details className="evaluation-item"><summary>{t.faculty} · {t.position}</summary>
+          <form className="evaluation-stack" onSubmit={handleForm(data => run("case_details", {
             id:app.id,faculty:formString(data,"faculty"),position:formString(data,"position"),
           }))}>
             <CaseFields locale={locale} app={app} /><Button primary disabled={busy}>{c("save")}</Button>
@@ -146,35 +145,35 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
           <p className="flex items-center gap-2 text-sm"><Paperclip size={17} aria-hidden />{ui.documents}
             <strong className="ms-auto tabular-nums">{fileCount}</strong></p>
         </div>
-        {hasDirty && <p className={styles.notice} role="status">{ui.unsaved}</p>}
-        <p className={styles.help}>{t.drafts} <a className={styles.textLink} href={portalPath(locale,"demo")} target="_blank" rel="noopener">{t.demo}</a></p>
+        {hasDirty && <p className="ranking-notice" role="status">{ui.unsaved}</p>}
+        <p className="portal-muted">{t.drafts} <a className="evaluation-text-link" href={portalPath(locale,"demo")} target="_blank" rel="noopener">{t.demo}</a></p>
       </>}
-      {!owner && profile.role === "admin" && ["submitted","revision","reviewed"].includes(app.status) && <details className={styles.workspaceSettings}><summary>{c("assign")}</summary><form className={styles.stack}
+      {!owner && profile.role === "admin" && ["submitted","revision","reviewed"].includes(app.status) && <details className="evaluation-workspace-settings"><summary>{c("assign")}</summary><form className="evaluation-stack"
         onSubmit={handleForm(data => run("assign",{id:app.id,experts:data.getAll("expert").map(String)}))}>
-        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className={styles.check}>
+        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className="evaluation-check">
           <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
         </label>)}
-        <div className={styles.row}>
+        <div className="ranking-row">
           <Button primary disabled={busy}>{c("save")}</Button>
           {!!app.experts.length && app.status !== "revision" && <Button disabled={busy}
             onClick={() => void run("release_review",{id:app.id})}>{c("releaseReview")}</Button>}
         </div>
       </form></details>}
       {!owner && profile.role === "admin" && ["approved","denied"].includes(app.status) && !app.booked_at &&
-        <details className={styles.workspaceSettings}>
+        <details className="evaluation-workspace-settings">
           <summary>{c("reopenReview")}</summary>
-          <p className={styles.help}>{c("reopenReviewHelp")}</p>
-          <form className={styles.stack} onSubmit={handleForm(data => run("reopen_review",{id:app.id,note:formString(data,"note")}))}>
+          <p className="portal-muted">{c("reopenReviewHelp")}</p>
+          <form className="evaluation-stack" onSubmit={handleForm(data => run("reopen_review",{id:app.id,note:formString(data,"note")}))}>
             <Field label={c("reopenReason")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
             <Button disabled={busy}>{c("reopenReview")}</Button>
           </form>
         </details>}
-      {deciding && <form id="faculty-final-decision" className={styles.reviewActions} onSubmit={handleForm(data =>
+      {deciding && <form id="faculty-final-decision" className="evaluation-review-actions" onSubmit={handleForm(data =>
         run(data.get("action") === "deny" ? "deny" : "approve",{id:app.id,ref:formString(data,"ref"),note:formString(data,"note")}))}>
         <h3>{t.finalDecision}</h3>
         <Field label={t.decisionRef}><input name="ref" minLength={2} maxLength={180} required /></Field>
         <Field label={c("comments")}><textarea name="note" minLength={3} maxLength={2000} required /></Field>
-        <div className={styles.row}>
+        <div className="ranking-row">
           <Button primary name="action" value="approve" disabled={busy}>{t.approve}</Button>
           <Button name="action" value="deny" disabled={busy}>{t.deny}</Button>
         </div>
@@ -182,16 +181,16 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
       {reviewing
         ? <Review app={app} locale={locale} run={run} busy={busy} renderEvidence={renderEvidence} onUnsaved={onUnsaved} />
         : <WorkChecklist locale={locale} completed={completed} renderItem={renderEvidence} />}
-      {deciding && <a className={styles.textLink} href="#faculty-final-decision">{t.finalDecision}</a>}
+      {deciding && <a className="evaluation-text-link" href="#faculty-final-decision">{t.finalDecision}</a>}
       {editable && <>
-        {completed.size < facultyRubric.length && <details className={styles.item}>
+        {completed.size < facultyRubric.length && <details className="evaluation-item">
           <summary>{completion.missing} · {facultyRubric.length - completed.size}</summary>
-          <p className={styles.help}>{completion.optional}</p>
+          <p className="portal-muted">{completion.optional}</p>
           <ul className="mt-2 list-disc ps-5 text-sm">
             {facultyRubric.filter(item=>!completed.has(item.id)).map(item=><li key={item.id}>{item.id} · {item.title[locale]}</li>)}
           </ul>
         </details>}
-        {!app.evidence.length && <p className={styles.help}>{t.noEvidence}</p>}
+        {!app.evidence.length && <p className="portal-muted">{t.noEvidence}</p>}
         <Button primary disabled={busy || hasDirty || !app.evidence.length} onClick={() => void run("submit",{id:app.id})}>{c("submit")}</Button>
       </>}
       <CaseTimeline app={app} locale={locale} />

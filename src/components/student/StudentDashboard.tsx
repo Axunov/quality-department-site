@@ -77,6 +77,12 @@ export default function StudentDashboard({ locale }: { locale: string }) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [genericSurveys, setGenericSurveys] = useState<GenericSurvey[]>([]);
   const [unread, setUnread] = useState(0);
+  const [clock, setClock] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setClock(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     void fetch("/api/student/profile", { cache: "no-store" })
@@ -113,7 +119,7 @@ export default function StudentDashboard({ locale }: { locale: string }) {
     );
   }
 
-  const actionable = genericSurveys.filter(survey => survey.status !== "completed" && (!survey.ends_at || Date.parse(survey.ends_at) >= Date.now())).length;
+  const actionable = genericSurveys.filter(survey => survey.status !== "completed" && (!survey.ends_at || Date.parse(survey.ends_at) >= clock)).length;
   const stats = {
     ru: ["Доступные назначенные опросы", "Непрочитанные уведомления"],
     uz: ["Mavjud tayinlangan sörovlar", "Öqilmagan bildirişnomalar"],

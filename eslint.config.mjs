@@ -17,6 +17,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     // Default ignores of eslint-config-next:
     ".next/**",
+    "public/document-preview-engine/**",
     "out/**",
     "build/**",
     "next-env.d.ts",

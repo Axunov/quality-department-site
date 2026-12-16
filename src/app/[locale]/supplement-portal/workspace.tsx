@@ -16,7 +16,6 @@ import { Accounting } from "@/components/portals/supplements/accounting";
 import { DocumentPreview } from "@/components/portals/supplements/document-preview";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
-import { supplementStyles as styles } from "@/components/portals/styles";
 
 const failures: CopyKey[] = ["access_denied", "invalid_input", "invalid_file", "missing_documents", "missing_reference", "invalid_score", "duplicate_year", "fileError", "authError", "emailUnconfirmed", "mailRestricted", "mailRateLimited", "invalidCredentials", "stale_review"];
 
@@ -130,8 +129,8 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     if (code === "over_email_send_rate_limit") throw new Error("mailRateLimited");
     throw new Error("authError");
   };
-  const status = error ? <p className={styles.error} role="alert">{error === "missing_documents" ? facultyCopy[locale].noEvidence : t(error)}</p>
-    : notice ? <p className={styles.notice} role="status">{t(notice)}</p> : null;
+  const status = error ? <p className="ranking-error" role="alert">{error === "missing_documents" ? facultyCopy[locale].noEvidence : t(error)}</p>
+    : notice ? <p className="ranking-notice" role="status">{t(notice)}</p> : null;
   const accountRole = state?.profile?.role ?? state?.registration_role;
   const ownArea = accountRole && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === accountRole);
   const wrongArea = role !== "teacher" && state?.profile?.active && state.profile.role !== role;
@@ -142,28 +141,28 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
   else if (!state) content = error
     ? <Button onClick={() => void work(() => refresh(identity))} disabled={busy}>{t("retry")}</Button>
     : <p>{t("loading")}</p>;
-  else if (wrongArea) content = <div className={styles.stack}>
-    <p className={styles.notice}>{copy.roleMismatch}</p>
-    {ownArea && <Link className={styles.textLink} href={portalRoute(ownArea)}>{copy[ownArea]}</Link>}
+  else if (wrongArea) content = <div className="evaluation-stack">
+    <p className="ranking-notice">{copy.roleMismatch}</p>
+    {ownArea && <Link className="evaluation-text-link" href={portalRoute(ownArea)}>{copy[ownArea]}</Link>}
   </div>;
-  else if (role !== "teacher" && accountRole !== role) content = <div className={styles.stack}>
-    <p className={styles.notice}>{t("staffAccessMissing")}</p>
-    <Link className={styles.textLink} href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>
+  else if (role !== "teacher" && accountRole !== role) content = <div className="evaluation-stack">
+    <p className="ranking-notice">{t("staffAccessMissing")}</p>
+    <Link className="evaluation-text-link" href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>
     <Button disabled={busy} onClick={() => void work(() => refresh(identity))}>{t("retry")}</Button>
   </div>;
-  else if (!state.profile) content = <form className={styles.stack} onSubmit={event => {
+  else if (!state.profile) content = <form className="evaluation-stack" onSubmit={event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     void run("onboard", { name: formString(data, "name"), department: formString(data, "department") });
   }}>
-    <div className={styles.grid}>
+    <div className="evaluation-grid">
       <Field label={t("fullName")}><input name="name" autoComplete="name" minLength={3} maxLength={160} required /></Field>
       <Field label={t("department")}><input name="department" minLength={2} maxLength={160} required /></Field>
     </div><Button primary disabled={busy}>{t("activate")}</Button>
   </form>;
-  else if (!state.profile.active) content = <p className={styles.notice}>{t("pending")}</p>;
-  else if (area === "registration") content = <Link className={styles.textLink} href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>;
-  else if (state.staff_email_confirmation_required) content = <p className={styles.notice}>{t("emailUnconfirmed")}</p>;
+  else if (!state.profile.active) content = <p className="ranking-notice">{t("pending")}</p>;
+  else if (area === "registration") content = <Link className="evaluation-text-link" href={portalRoute(ownArea ?? "teacher")}>{copy[ownArea ?? "teacher"]}</Link>;
+  else if (state.staff_email_confirmation_required) content = <p className="ranking-notice">{t("emailUnconfirmed")}</p>;
   else {
     const profile = state.profile;
     const applications = state.applications;
@@ -175,7 +174,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     const pendingCount = applications.filter(item => item.status === "submitted" || item.status === "reviewed").length;
     const approvedCount = applications.filter(item => item.status === "approved").length;
     content = <>
-      <div className={styles.workspaceIdentity}>
+      <div className="evaluation-workspace-identity">
         <div><strong>{profile.name}</strong><p>{profile.department}</p></div>
         <span>{t(role)}</span>
       </div>
@@ -186,22 +185,22 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
             <div><dt className="text-sm text-[var(--muted)]">{label}</dt><dd className="text-xl font-bold tabular-nums">{value}</dd></div>
           </div>)}
       </dl>}
-      {role === "admin" && <details className={styles.workspaceSettings}>
+      {role === "admin" && <details className="evaluation-workspace-settings">
         <summary><Settings2 size={18} aria-hidden />{t("staff")}</summary>
         <StaffEnrollmentForm t={t} entries={state.staff_enrollments ?? []} run={run} busy={busy} />
         <People locale={locale} users={state.people} run={run} busy={busy} />
       </details>}
       {role === "accountant" && <Accounting locale={locale} payments={state.payments} run={run} busy={busy} />}
-      {role !== "accountant" && <div className={styles.workspaceGrid}>
-        <aside className={styles.registry}>
-          <div className={styles.registryHeading}>
+      {role !== "accountant" && <div className="evaluation-workspace-grid">
+        <aside className="evaluation-registry">
+          <div className="evaluation-registry-heading">
             <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
 
           </div>
-          {role === "teacher" ? <button type="button" className={`${styles.primary} ${styles.caseButton}`}
+          {role === "teacher" ? <button type="button" className="evaluation-primary evaluation-case-button"
             aria-pressed={selected === "new"} disabled={busy} onClick={() => selectCase("new")}>{t("newCase")}</button> : <>
-            <p className={styles.registryCount}>{t("registryOpen")} <strong>{pendingCount}</strong></p>
-            <label className={styles.registrySearch}><Search size={16} aria-hidden />
+            <p className="portal-muted">{t("registryOpen")} <strong>{pendingCount}</strong></p>
+            <label className="evaluation-registry-search"><Search size={16} aria-hidden />
               <input type="search" aria-label={t("searchCases")} placeholder={t("searchCases")} value={query}
                 onChange={event => {
                   if (!canLeave()) return;
@@ -216,27 +215,27 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
               {(["submitted","reviewed","revision","approved","denied"] as const).map(status => <option key={status} value={status}>{t(status)}</option>)}
             </select></Field>
           </>}
-          {!filtered.length && <p className={styles.help}>{t("noCases")}</p>}
-          {filtered.map(item => <button type="button" key={item.id} className={styles.registryCase}
+          {!filtered.length && <p className="portal-muted">{t("noCases")}</p>}
+          {filtered.map(item => <button type="button" key={item.id} className="evaluation-registry-case"
             aria-pressed={selected !== "new" && displayed?.id === item.id} disabled={busy} onClick={() => selectCase(item.id)}>
             <strong>{item.owner_id !== profile.id ? item.name : item.academic_year}</strong>
             <span>{item.can_claim ? t("sharedQueue") : item.review_draft ? t("reviewDraftSaved") : t(item.status)}</span>
           </button>)}
         </aside>
-        <div className={styles.workspaceDetail}>
+        <div className="evaluation-workspace-detail">
           {selected === "new" && role === "teacher" ? <NewApplication locale={locale} run={run} busy={busy} />
             : displayed ? <Dossier key={displayed.id + displayed.status + String(reviewReset)} app={displayed} profile={profile} people={state.people}
               locale={locale} busy={busy} run={run} upload={upload} open={open} onUnsaved={trackUnsaved}
               saveEvidence={build => work(async () => mutate("evidence", await build()), "ok")} />
-              : <div className={styles.workspaceEmpty}><Inbox size={27} aria-hidden />{t("chooseCase")}</div>}
+              : <div className="evaluation-workspace-empty"><Inbox size={27} aria-hidden />{t("chooseCase")}</div>}
         </div>
       </div>}
     </>;
   }
-  return <section className={styles.panel} id="supplement-account" aria-busy={busy}>
+  return <section className="portal-panel" id="supplement-account" aria-busy={busy}>
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-3">
       <h2>{identity && state?.profile?.active && !wrongArea && area !== "registration" ? ui.workspace : t("account")}</h2>
-      <div className={styles.row}>
+      <div className="ranking-row">
       {identity && state?.profile?.active && area !== "registration" &&
         <Button disabled={busy} onClick={() => void work(() => refresh(identity))}><RefreshCw size={16} aria-hidden />{t("refreshRegistry")}</Button>}
       {identity && <Button disabled={busy} onClick={() => {

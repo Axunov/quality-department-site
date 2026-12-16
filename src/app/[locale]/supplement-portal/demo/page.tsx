@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { portalText } from "@/lib/supplements/copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { portalRoute, supplementLocale } from "@/lib/supplements/portal";
-import { supplementStyles as styles } from "@/components/portals/styles";
 import Practice from "./practice";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -16,11 +15,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PracticePage({ params }: Props) {
   const locale = supplementLocale((await params).locale);
   const t = facultyCopy[locale];
-  return <main className={`${styles.portalMain} ${styles.page}`}>
-    <div className={styles.tools}>
-      <Link className={styles.textLink} href={portalRoute()}>{portalText[locale].home}</Link>
+  return <main className="ranking-main evaluation-page">
+    <div className="evaluation-tools">
+      <Link className="evaluation-text-link" href={portalRoute()}>{portalText[locale].home}</Link>
     </div>
-    <section className={`${styles.cabinetHero} ${styles.readingHero}`}><h1>{t.demo}</h1><p>{t.demoIntro}</p></section>
+    <section className="evaluation-cabinet-hero evaluation-reading-hero"><h1>{t.demo}</h1><p>{t.demoIntro}</p></section>
     <Practice locale={locale} />
   </main>;
 }

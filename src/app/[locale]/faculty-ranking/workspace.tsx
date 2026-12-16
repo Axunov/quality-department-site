@@ -8,7 +8,6 @@ import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { parseRankingCsvRecords, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
 import { PublicationControls } from "./publication-controls";
-import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Copy = typeof rankingCopy[SupplementLocale];
 type Tab = "final" | "overview" | "method" | "roster" | "access";
@@ -29,9 +28,9 @@ function field(data:FormData,key:string) { return String(data.get(key) ?? "").tr
 function handle(fn:(data:FormData)=>void) {
   return (event:FormEvent<HTMLFormElement>)=>{event.preventDefault(); fn(new FormData(event.currentTarget));};
 }
-function Input({label,children}:{label:string;children:ReactNode}) { return <label className={styles.field}><span>{label}</span>{children}</label>; }
+function Input({label,children}:{label:string;children:ReactNode}) { return <label className="portal-field"><span>{label}</span>{children}</label>; }
 function Button({children,onClick,primary=false,disabled=false}:{children:ReactNode;onClick?:()=>void;primary?:boolean;disabled?:boolean}) {
-  return <button type={onClick?"button":"submit"} disabled={disabled} onClick={onClick} className={primary?styles.primary:styles.button}>{children}</button>;
+  return <button type={onClick?"button":"submit"} disabled={disabled} onClick={onClick} className={primary?"portal-primary":"ranking-button"}>{children}</button>;
 }
 
 export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
@@ -88,12 +87,12 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   const message=t[errorKeys[error as keyof typeof errorKeys]??"failed"];
   const live=identity && state;
   return <div id="ranking-workspace" aria-busy={busy}>
-    {error&&<p className={styles.error} role="alert">{message}</p>}
-    {notice&&<p className={styles.notice} role="status">{t.saved}</p>}
+    {error&&<p className="ranking-error" role="alert">{message}</p>}
+    {notice&&<p className="ranking-notice" role="status">{t.saved}</p>}
     {identity===undefined ? <p>{t.loading}</p> : !identity ?
-      <a href={`/${locale}/faculty-ranking/manage/login`} className={styles.primary}>{t.enter}</a> : <>
-        <div className={styles.session}>
-          <div className={styles.row}>
+      <a href={`/${locale}/faculty-ranking/manage/login`} className="portal-primary">{t.enter}</a> : <>
+        <div className="ranking-session">
+          <div className="ranking-row">
             {live&&<><strong>{t[state.role]}</strong>
               <Input label={t.period}><select value={state.period?.id??""} disabled={busy||!state.periods.length}
                 onChange={e=>void work(()=>refresh(identity,e.target.value))}>
@@ -102,7 +101,7 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
               </select></Input>
             </>}
           </div>
-          <div className={styles.row}>
+          <div className="ranking-row">
             <Button disabled={busy} onClick={()=>void work(()=>refresh(identity,state?.period?.id))}><RefreshCw size={16}/>{t.refresh}</Button>
             <Button disabled={busy} onClick={()=>void work(async()=>{const {error}=await client.auth.signOut({scope:"local"});if(error) throw error;router.replace("/faculty-ranking/manage/login");router.refresh();})}>{t.exit}</Button>
           </div>
@@ -182,90 +181,90 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
     }
   }
   return <>
-    <nav className={styles.tabs} aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
+    <nav className="ranking-tabs" aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
     {canManage&&period&&(tab==="final"||tab==="overview")&&<PublicationControls t={t} period={period} busy={busy} scored={rated.length}
       onHide={()=>void run("hide")} onPublish={ref=>void run("publish",{ref})}
       onDelete={()=>void run("delete_period",{confirm:period.label})} />}
     {tab==="overview"&&<>
-      {period ? <div className={styles.row}><span className={styles.tag}>{published?t.published:period.hidden_at?t.hidden:t.draft}</span>{period.publication_ref&&<span>{period.publication_ref}</span>}</div>
-        : <p className={styles.notice}>{t.noPeriod}</p>}
-      <dl className={styles.stats}>
+      {period ? <div className="ranking-row"><span className="ranking-tag">{published?t.published:period.hidden_at?t.hidden:t.draft}</span>{period.publication_ref&&<span>{period.publication_ref}</span>}</div>
+        : <p className="ranking-notice">{t.noPeriod}</p>}
+      <dl className="ranking-stats">
         {[[t.total,state.rows.length],[t.rated,rated.length],[t.pending,state.rows.length-rated.length],[t.mean,mean===null?"—":number(mean)]].map(([label,value])=>
           <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
-      {period&&!published&&totalWeight!==100&&<p className={styles.notice}>{t.notReady}</p>}
-      {canScore&&<details className={styles.panel}>
+      {period&&!published&&totalWeight!==100&&<p className="ranking-notice">{t.notReady}</p>}
+      {canScore&&<details className="portal-panel">
         <summary>{t.import}</summary>
         <p>{t.importHelp}</p>
-        <div className={styles.row}>
+        <div className="ranking-row">
           <Button onClick={()=>download("faculty-ranking-template.csv",[csvHeader,...state.rows.filter(r=>r.active).map(r=>[r.id,r.updated_at,r.name,"",...state.criteria.map(()=>"")])])}><Download size={16}/>{t.template}</Button>
           <Input label={t.import}><input type="file" accept=".csv,text/csv" onChange={e=>{void preview(e.target.files?.[0]??null);e.currentTarget.value="";}} /></Input>
         </div>
-        {importLine !== null && <p className={styles.error} role="alert">{lineLabel} {importLine}</p>}
-        {!!batch.length&&<div className={styles.stack}><p>{t.importReady} <strong>{batch.length}</strong></p>
+        {importLine !== null && <p className="ranking-error" role="alert">{lineLabel} {importLine}</p>}
+        {!!batch.length&&<div className="ranking-stack"><p>{t.importReady} <strong>{batch.length}</strong></p>
           <ul>{batch.slice(0,8).map(entry=><li key={entry.teacher}>{state.rows.find(r=>r.id===entry.teacher)?.name} · {entry.ref}</li>)}</ul>
-          <div className={styles.row}>
+          <div className="ranking-row">
             <Button primary disabled={busy} onClick={()=>void run("scores",{entries:batch}).then(ok=>{if(ok)setBatch([]);})}>{t.importConfirm}</Button>
             <Button onClick={()=>setBatch([])}>{t.cancel}</Button>
           </div>
         </div>}
       </details>}
     </>}
-    {tab==="final"&&!published&&<section className={styles.panel}>
+    {tab==="final"&&!published&&<section className="portal-panel">
       <h2>{t.final}</h2><p>{period?.hidden_at?t.hiddenHelp:t.unpublishedHelp}</p>
-      {state.role!=="viewer"&&<div className={styles.row}><Button onClick={()=>setTab("overview")}>{t.overview}</Button></div>}
+      {state.role!=="viewer"&&<div className="ranking-row"><Button onClick={()=>setTab("overview")}>{t.overview}</Button></div>}
     </section>}
     {(tab==="overview"||(tab==="final"&&published))&&<>
-      <section className={styles.panel}>
-        <div className={styles.tableHeader}>
+      <section className="portal-panel">
+        <div className="ranking-table-header">
           <h2>{tab==="final"?t.final:t.overview}</h2>
           <Button disabled={!filtered.length} onClick={()=>download("faculty-ranking.csv",[[t.rank,t.name,t.department,t.faculty,t.score],...filtered.map(r=>[r.place,r.name,r.department,r.faculty,r.total])])}><Download size={16}/>{t.export}</Button>
         </div>
-        {tab==="final"&&<div className={styles.publicationBanner}>
-          <span className={styles.tag}>{t.published}</span><strong>{period?.label}</strong>
+        {tab==="final"&&<div className="ranking-publication-banner">
+          <span className="ranking-tag">{t.published}</span><strong>{period?.label}</strong>
           {period?.published_at&&<time dateTime={period.published_at}>{new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeZone:"Asia/Tashkent"}).format(new Date(period.published_at))}</time>}
           {period?.publication_ref&&<span>{t.publicationDecision} {period.publication_ref}</span>}
         </div>}
-        <div className={styles.filters}>
+        <div className="ranking-filters">
           <Input label={sortLabel}><select value={rowOrder} onChange={event=>setRowOrder(event.target.value)}>
             <option value="place">{t.rank}</option><option value="name">{t.name}</option><option value="department">{t.department}</option>
           </select></Input>
-          <Input label={t.search}><div className={styles.search}><Search size={17} aria-hidden/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} /></div></Input>
+          <Input label={t.search}><div className="ranking-search"><Search size={17} aria-hidden/><input type="search" value={query} onChange={e=>setQuery(e.target.value)} /></div></Input>
           <Input label={t.department}><select value={dept} onChange={e=>setDept(e.target.value)}><option value="">{t.allDepartments}</option>{options("department").map(x=><option key={x}>{x}</option>)}</select></Input>
           <Input label={t.faculty}><select value={faculty} onChange={e=>setFaculty(e.target.value)}><option value="">{t.allFaculties}</option>{options("faculty").map(x=><option key={x}>{x}</option>)}</select></Input>
         </div>
-        {record&&canScore&&<form key={record.id+String(record.updated_at)} className={styles.editor} onSubmit={handle(data=>{
+        {record&&canScore&&<form key={record.id+String(record.updated_at)} className="ranking-editor" onSubmit={handle(data=>{
           const scores=Object.fromEntries(state.criteria.map(c=>[c.id,Number(field(data,c.id))]));
           void run("scores",{entries:[{teacher:record.id,updated_at:record.updated_at,ref:field(data,"ref"),scores}]}).then(ok=>{if(ok)setSelected("");});
         })}>
           <h3>{record.name}</h3>
-          <div className={styles.filters}>{state.criteria.map(c=><Input key={c.id} label={`${c.label} · ${c.weight}%`}>
+          <div className="ranking-filters">{state.criteria.map(c=><Input key={c.id} label={`${c.label} · ${c.weight}%`}>
             <input name={c.id} type="number" min="0" max={c.max_value} step=".01" required defaultValue={record.scores?.[c.id]} />
           </Input>)}</div>
           <Input label={t.source}><input name="ref" minLength={2} maxLength={250} required defaultValue={record.ref??""} /></Input>
-          <div className={styles.row}><Button primary disabled={busy}>{t.save}</Button><Button onClick={()=>setSelected("")}>{t.cancel}</Button></div>
+          <div className="ranking-row"><Button primary disabled={busy}>{t.save}</Button><Button onClick={()=>setSelected("")}>{t.cancel}</Button></div>
         </form>}
-        <p className={styles.muted}>{t.filtered} {filtered.length} / {state.rows.length}</p>
-        <div className={styles.tableScroll}><table><thead><tr><th>{t.rank}</th><th>{t.name}</th><th>{t.department}</th><th>{t.score}</th>{canScore&&<th>{t.edit}</th>}</tr></thead>
+        <p className="portal-muted">{t.filtered} {filtered.length} / {state.rows.length}</p>
+        <div className="ranking-table-scroll"><table><thead><tr><th>{t.rank}</th><th>{t.name}</th><th>{t.department}</th><th>{t.score}</th>{canScore&&<th>{t.edit}</th>}</tr></thead>
           <tbody>{filtered.map(row=><tr key={row.id}><td>{row.place??"—"}</td><th scope="row">{row.name}<small>{row.faculty}</small></th>
-            <td>{row.department}</td><td>{row.total===null?<span className={styles.muted}>{t.pending}</span>:<span className={styles.score}>{number(row.total)}</span>}</td>
+            <td>{row.department}</td><td>{row.total===null?<span className="portal-muted">{t.pending}</span>:<span className="ranking-tag">{number(row.total)}</span>}</td>
             {canScore&&<td>{row.active&&<Button onClick={()=>setSelected(row.id)}>{row.total===null?t.edit:t.change}</Button>}</td>}</tr>)}</tbody>
         </table></div>
-        {!filtered.length&&<p className={styles.muted}>{t.empty}</p>}
+        {!filtered.length&&<p className="portal-muted">{t.empty}</p>}
       </section>
     </>}
     {tab==="method"&&<>
-      <section className={styles.panel}>
+      <section className="portal-panel">
         <h2>{t.methodologyTitle}</h2><p>{t.pilot}</p>
-        <dl className={styles.blocks}>{areas.map(([title,evidence,weight])=>
+        <dl className="ranking-blocks">{areas.map(([title,evidence,weight])=>
           <div key={title}><dt>{t[title]} <strong>{weight}%</strong></dt><dd>{t[evidence]}</dd></div>)}</dl>
         <p>{t.formula}</p>
         {!!state.criteria.length&&<><h3>{t.criterion} · {period?.label}</h3><ul>{state.criteria.map(c=><li key={c.id}>{c.label} · {c.weight}% · {t.max} {c.max_value}</li>)}</ul></>}
         {period?.methodology_ref&&<p>{t.methodologyRef} · {period.methodology_ref}</p>}
         <h3>{t.practiceTitle}</h3><ul>{references.map(([label,url])=><li key={url}><a href={url} target="_blank" rel="noreferrer">{label}</a></li>)}</ul>
       </section>
-      {canManage&&<section className={styles.panel}>
-        <form className={styles.row} onSubmit={handle(data=>void run("period",{label:field(data,"label")}))}>
+      {canManage&&<section className="portal-panel">
+        <form className="ranking-row" onSubmit={handle(data=>void run("period",{label:field(data,"label")}))}>
           <Input label={t.newPeriod}><input name="label" required minLength={3} maxLength={100} /></Input><Button disabled={busy}>{t.newPeriod}</Button>
         </form>
         {period&&<>
@@ -276,30 +275,30 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
             <CriterionForm t={t} run={run} busy={busy} />
           </> : <ul>{state.criteria.map(c=><li key={c.id}>{c.label} · {c.weight}% · {t.max} {c.max_value}</li>)}</ul>}
           {!published&&(
-            <form key={period.methodology_ref??"empty"} className={styles.row} onSubmit={handle(data=>void run("methodology",{ref:field(data,"ref")}))}>
+            <form key={period.methodology_ref??"empty"} className="ranking-row" onSubmit={handle(data=>void run("methodology",{ref:field(data,"ref")}))}>
               <Input label={t.methodologyRef}><input name="ref" required minLength={2} maxLength={250} defaultValue={period.methodology_ref??""} /></Input><Button disabled={busy}>{t.save}</Button>
             </form>
           )}
         </>}
       </section>}
     </>}
-    {tab==="roster"&&canManage&&<section className={styles.panel}>
-      <div className={styles.tableHeader}><h2>{t.roster}</h2><Button onClick={()=>setEditRoster("new")}>{t.addTeacher}</Button></div>
+    {tab==="roster"&&canManage&&<section className="portal-panel">
+      <div className="ranking-table-header"><h2>{t.roster}</h2><Button onClick={()=>setEditRoster("new")}>{t.addTeacher}</Button></div>
       <p>{t.sourceRoster}</p>
       {editRoster&&<RosterForm key={editRoster} row={state.roster.find(r=>r.id===editRoster)} t={t} busy={busy} run={run} finish={()=>setEditRoster("")} />}
       <Input label={t.search}><input type="search" value={rosterQuery} onChange={e=>setRosterQuery(e.target.value)} /></Input>
-      <ul className={styles.rosterList}>{state.roster.filter(row=>row.name.toLocaleLowerCase(locale).includes(rosterQuery.trim().toLocaleLowerCase(locale))).map(row=><li key={row.id}><span><strong>{row.name}</strong><small>{row.department} · {row.faculty}</small></span><Button onClick={()=>setEditRoster(row.id)}>{t.change}</Button></li>)}</ul>
+      <ul className="ranking-roster-list">{state.roster.filter(row=>row.name.toLocaleLowerCase(locale).includes(rosterQuery.trim().toLocaleLowerCase(locale))).map(row=><li key={row.id}><span><strong>{row.name}</strong><small>{row.department} · {row.faculty}</small></span><Button onClick={()=>setEditRoster(row.id)}>{t.change}</Button></li>)}</ul>
     </section>}
-    {tab==="access"&&canManage&&<section className={styles.panel}>
+    {tab==="access"&&canManage&&<section className="portal-panel">
       <h2>{t.access}</h2>
-      <form className={styles.row} onSubmit={handle(data=>void run("access",{email:field(data,"email"),role:field(data,"role")}))}>
+      <form className="ranking-row" onSubmit={handle(data=>void run("access",{email:field(data,"email"),role:field(data,"role")}))}>
         <Input label={t.email}><input name="email" type="email" required /></Input>
         <Input label={t.role}><select name="role"><option value="editor">{t.editor}</option><option value="viewer">{t.viewer}</option></select></Input>
         <Button disabled={busy}>{t.grant}</Button>
       </form>
-      <ul className={styles.rosterList}>{state.access.map(a=><li key={a.email}><span>{a.email} · {t[a.role]}</span>
+      <ul className="ranking-roster-list">{state.access.map(a=><li key={a.email}><span>{a.email} · {t[a.role]}</span>
         {a.role!=="admin"&&<Button onClick={()=>void run("access",{email:a.email,role:"remove"})} disabled={busy}>{t.revoke}</Button>}</li>)}</ul>
-      {!!state.audit.length&&<><h3>{t.history}</h3><ul className={styles.rosterList}>{state.audit.map(a=><li key={a.id}><span>
+      {!!state.audit.length&&<><h3>{t.history}</h3><ul className="ranking-roster-list">{state.audit.map(a=><li key={a.id}><span>
         {new Intl.DateTimeFormat(locale,{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Tashkent"}).format(new Date(a.created_at))}
         {" · "}{a.action==="scores"?t.edit:a.action==="publish"?t.publish:a.action==="republish"?t.republish:a.action==="delete_period"?t.deletePeriod:a.action==="methodology"?t.method:t.hide}{a.teacher&&` · ${a.teacher}`}
         <small>{a.actor}</small></span></li>)}</ul></>}
@@ -308,7 +307,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
 }
 
 function CriterionForm({criterion,t,run,busy}:{criterion?:Criterion;t:Copy;run:Run;busy:boolean}) {
-  return <form className={styles.criterionForm} onSubmit={event=>{
+  return <form className="ranking-criterion-form" onSubmit={event=>{
     event.preventDefault();
     const form=event.currentTarget, data=new FormData(form);
     void run("criterion",{id:criterion?.id,label:field(data,"label"),max_value:Number(field(data,"max")),weight:Number(field(data,"weight"))})
@@ -323,14 +322,14 @@ function CriterionForm({criterion,t,run,busy}:{criterion?:Criterion;t:Copy;run:R
 }
 
 function RosterForm({row,t,busy,run,finish}:{row?:Person;t:Copy;busy:boolean;run:Run;finish:()=>void}) {
-  return <form className={styles.editor} onSubmit={handle(data=>void run("roster",{id:row?.id,name:field(data,"name"),
+  return <form className="ranking-editor" onSubmit={handle(data=>void run("roster",{id:row?.id,name:field(data,"name"),
     department:field(data,"department"),faculty:field(data,"faculty"),active:data.has("active")}).then(ok=>{if(ok)finish();}))}>
-    <div className={styles.filters}>
+    <div className="ranking-filters">
       <Input label={t.name}><input name="name" minLength={3} maxLength={200} required defaultValue={row?.name} /></Input>
       <Input label={t.department}><input name="department" minLength={2} maxLength={200} required defaultValue={row?.department} /></Input>
       <Input label={t.faculty}><input name="faculty" minLength={2} maxLength={200} required defaultValue={row?.faculty} /></Input>
     </div>
     {row&&<label><input type="checkbox" name="active" defaultChecked={row.active} /> {t.active}</label>}
-    <div className={styles.row}><Button primary disabled={busy}>{t.save}</Button><Button onClick={finish}>{t.cancel}</Button></div>
+    <div className="ranking-row"><Button primary disabled={busy}>{t.save}</Button><Button onClick={finish}>{t.cancel}</Button></div>
   </form>;
 }

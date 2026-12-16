@@ -6,9 +6,9 @@ import vm from 'node:vm';
 const survey=JSON.parse(fs.readFileSync('src/data/learningQualitySurvey.json','utf8'));
 const source=fs.readFileSync('src/lib/learningQuality.ts','utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,esModuleInterop:true}}).outputText;
-const module={exports:{}};
-vm.runInNewContext(compiled,{exports:module.exports,module,require:()=>survey});
-const {validLearningAnswers,learningStats,safeCsvCell}=module.exports;
+const runtimeModule={exports:{}};
+vm.runInNewContext(compiled,{exports:runtimeModule.exports,module:runtimeModule,require:()=>survey});
+const {validLearningAnswers,learningStats,safeCsvCell}=runtimeModule.exports;
 const answers=Object.fromEntries(survey.questions.slice(0,11).map(q=>[q.id,0]));
 test('all 12 questions and answer options are translated; only the final comment is optional',()=>{
  assert.equal(survey.questions.length,12);
