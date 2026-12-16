@@ -4,7 +4,6 @@ import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { supplementLocale } from "@/lib/supplements/portal";
 import { rankingBackend } from "@/lib/faculty-ranking/config";
 import { PublicRanking } from "./public-ranking";
-import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Props = { params: Promise<{ locale: string }> };
 export async function generateMetadata({params}: Props): Promise<Metadata> {
@@ -16,7 +15,7 @@ export default async function FacultyRanking({params}: Props) {
   const locale = supplementLocale((await params).locale);
   const t = rankingCopy[locale];
   const backend = rankingBackend();
-  return <main className={styles.main}>
+  return <main className="ranking-main">
     <section className="relative isolate mb-4 grid min-h-54 items-center gap-5 overflow-hidden rounded-2xl bg-[#0d2748] p-6 text-white sm:grid-cols-[1fr_auto] sm:p-10">
       <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_88%_15%,#32618b_0%,transparent_58%),repeating-linear-gradient(130deg,transparent_0_23px,#aebfe212_24px_25px)]" />
       <div>
@@ -27,6 +26,6 @@ export default async function FacultyRanking({params}: Props) {
         <Trophy size={50} strokeWidth={1.35} />
       </div>
     </section>
-    {backend ? <PublicRanking locale={locale} {...backend} /> : <p className={styles.panel}>{t.unavailable}</p>}
+    {backend ? <PublicRanking locale={locale} {...backend} /> : <p className="portal-panel">{t.unavailable}</p>}
   </main>;
 }

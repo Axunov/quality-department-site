@@ -114,7 +114,7 @@ export function Header({ supplementHref }: { supplementHref: string }) {
 
           <div className="hidden shrink-0 items-center gap-2 lg:flex">
             <ThemeToggle/><AccessibilityToggle compact label={t("accessibility")}/><LanguageSwitcher/>
-            <AccountGateway locale={locale}/>
+            <AccountGateway locale={locale} supplementHref={supplementHref}/>
           </div>
 
           <div className="flex items-center gap-2">
@@ -173,7 +173,7 @@ export function Header({ supplementHref }: { supplementHref: string }) {
           <div className="max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-slate-100 py-4 lg:hidden">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <LanguageSwitcher />
-              <AccountGateway locale={locale} onNavigate={()=>setMenuOpen(false)}/>
+              <AccountGateway locale={locale} supplementHref={supplementHref} onNavigate={()=>setMenuOpen(false)}/>
             </div>
             <nav aria-label={portal.navigation} className="grid gap-1 text-sm font-semibold">
               {main.map((item) => (

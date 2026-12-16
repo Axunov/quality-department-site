@@ -1,6 +1,6 @@
+import { Button as UiButton } from "@/components/ui/button";
 import type { FormEvent, ReactNode } from "react";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import { supplementStyles as styles } from "@/components/portals/styles";
 
 type Submit = (data: FormData) => void | Promise<unknown>;
 const dateLocale = { ru:"ru-RU", uz:"uz-Latn-UZ", en:"en-GB" };
@@ -13,11 +13,11 @@ export const handleForm = (submit: Submit) => (event: FormEvent<HTMLFormElement>
 };
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className={styles.field}>{label}{children}</label>;
+  return <label className="portal-field">{label}{children}</label>;
 }
 export function Button({ children, primary, disabled, value, name, onClick, pressed }: {
   children: ReactNode; primary?: boolean; disabled?: boolean; value?: string; name?: string; onClick?: () => void; pressed?: boolean;
 }) {
-  return <button type={onClick ? "button" : "submit"} name={name} value={value} aria-pressed={pressed}
-    className={primary ? styles.primary : styles.button} disabled={disabled} onClick={onClick}>{children}</button>;
+  return <UiButton variant={primary ? "default" : "outline"} type={onClick ? "button" : "submit"} name={name} value={value} aria-pressed={pressed}
+    className={primary ? "evaluation-primary" : "evaluation-button"} disabled={disabled} onClick={onClick}>{children}</UiButton>;
 }

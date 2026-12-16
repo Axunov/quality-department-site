@@ -1,14 +1,14 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Download, FileText, X } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { detectEvidenceFile } from "@/lib/supplements/documents";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
-import { supplementStyles as styles } from "@/components/portals/styles";
 
-type Content = { kind: "pdf"; document: PDFDocumentProxy } | { kind: "image"; url: string };
+type Content = { kind: "pdf"; document: PDFDocumentProxy } | { kind: "image"; url: string } | { kind: "docx"; paragraphs:string[] };
 type Props = {
   file: string;
   title: string;
@@ -21,6 +21,7 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const id = useId();
+  const accreditation = useTranslations("AccreditationUpgrade");
   const t = evaluationUi[locale];
   const [content, setContent] = useState<Content | null>(null);
   const [page, setPage] = useState(1);
@@ -44,6 +45,12 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
       const response = await fetch(signed, { signal: controller.signal, cache: "no-store", referrerPolicy: "no-referrer" });
       if (!response.ok) throw new Error("document");
       const blob = await response.blob();
+      if (/\.docx$/i.test(file)) {
+        const { readDocxParagraphs } = await import("@/lib/supplements/docx-preview");
+        const paragraphs = await readDocxParagraphs(blob);
+        if (!controller.signal.aborted) setContent({kind:"docx",paragraphs});
+        return;
+      }
       const format = await detectEvidenceFile(blob);
       if (!format) throw new Error("document");
       if (controller.signal.aborted) return;
@@ -112,12 +119,12 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
         <h2 id={id} className="flex items-center gap-2 text-base font-bold"><FileText size={18} aria-hidden />{t.preview}</h2>
         <p className="mt-1 break-words text-sm text-[var(--muted)]">{title}</p>
       </div>
-      <button type="button" className={styles.primary} onClick={() => void download()}><Download size={17} aria-hidden />{t.download}</button>
-      <button type="button" className={styles.button} aria-label={t.close} autoFocus onClick={() => dialog.current?.close()}><X size={17} aria-hidden /></button>
+      <button type="button" className="evaluation-primary" onClick={() => void download()}><Download size={17} aria-hidden />{t.download}</button>
+      <button type="button" className="evaluation-button" aria-label={t.close} autoFocus onClick={() => dialog.current?.close()}><X size={17} aria-hidden /></button>
       {content?.kind === "pdf" && !failed && <div className="flex w-full items-center justify-center gap-3 pt-2">
-        <button type="button" className={styles.button} aria-label={t.previous} disabled={page <= 1} onClick={() => setPage(page-1)}><ChevronLeft size={17} aria-hidden /></button>
+        <button type="button" className="evaluation-button" aria-label={t.previous} disabled={page <= 1} onClick={() => setPage(page-1)}><ChevronLeft size={17} aria-hidden /></button>
         <span role="status" className="text-sm tabular-nums">{t.page} {page} / {content.document.numPages}</span>
-        <button type="button" className={styles.button} aria-label={t.next} disabled={page >= content.document.numPages} onClick={() => setPage(page+1)}><ChevronRight size={17} aria-hidden /></button>
+        <button type="button" className="evaluation-button" aria-label={t.next} disabled={page >= content.document.numPages} onClick={() => setPage(page+1)}><ChevronRight size={17} aria-hidden /></button>
       </div>}
     </div>
     <div className="grid min-h-32 justify-items-center gap-3 bg-[var(--surface-soft)] p-3 sm:p-5">
@@ -128,7 +135,10 @@ export function DocumentPreview({ file, title, locale, getUrl, onClose }: Props)
           // Validated JPEG/PNG object URLs never point to a third-party page.
           // eslint-disable-next-line @next/next/no-img-element
           <img src={content.url} alt={title} className="h-auto max-w-full" onError={() => setFailed(true)} /> :
-          <p role="status">{getSupplementCopy(locale)("loading")}</p>}
+          content?.kind === "docx" ? <div className="w-full max-w-3xl space-y-3 rounded-xl bg-card p-4 text-sm leading-7">
+            <p className="text-muted-foreground">{accreditation("textPreview")}</p>
+            {content.paragraphs.map((text,index)=><p className="whitespace-pre-wrap wrap-anywhere" key={index}>{text}</p>)}
+          </div> : <p role="status">{getSupplementCopy(locale)("loading")}</p>}
     </div>
   </dialog>;
 }

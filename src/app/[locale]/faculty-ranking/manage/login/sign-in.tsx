@@ -5,7 +5,6 @@ import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "@/i18n/routing";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import { portalUi } from "@/components/portals/styles";
 
 export function StaffSignIn({locale}:{locale:SupplementLocale}) {
   const t=rankingCopy[locale];
@@ -32,10 +31,10 @@ export function StaffSignIn({locale}:{locale:SupplementLocale}) {
     }
   }
   return <form className="grid gap-3" onSubmit={submit}>
-    <p className={portalUi.muted}>{t.signHelp}</p>
-    <label className={portalUi.field}>{t.email}<input name="email" type="email" autoComplete="username" required /></label>
-    <label className={portalUi.field}>{t.password}<input name="password" type="password" autoComplete="current-password" required /></label>
+    <p className="portal-muted">{t.signHelp}</p>
+    <label className="portal-field">{t.email}<input name="email" type="email" autoComplete="username" required /></label>
+    <label className="portal-field">{t.password}<input name="password" type="password" autoComplete="current-password" required /></label>
     {failed&&<p role="alert">{t.invalid}</p>}
-    <button className={portalUi.primary} disabled={busy}>{t.enter}</button>
+    <button className="portal-primary" disabled={busy}>{t.enter}</button>
   </form>;
 }

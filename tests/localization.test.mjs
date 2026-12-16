@@ -17,7 +17,10 @@ function load(file) {
   const compiled = {exports:{}}; cache.set(file,compiled);
   const source = ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
   const localRequire = id => {
-    if (id === 'next-intl') return {useLocale:()=>language};
+    if (id === 'next-intl') return {useLocale:()=>language,useTranslations:(namespace)=>{
+      const dictionary=JSON.parse(fs.readFileSync(path.resolve('messages',language+'.json'),'utf8'));
+      return key=>{assert.ok(dictionary[namespace]?.[key],language+': '+namespace+'.'+key);return dictionary[namespace][key];};
+    }};
     if (id === '@/i18n/routing') return {Link:({children,href,...props})=>React.createElement('a',{href,...props},children)};
     if (id === 'next/script') return {__esModule:true,default:()=>null};
     if (id === '@/lib/supabase/client') return {createClient:()=>({})};
@@ -108,7 +111,7 @@ test('site components contain no untranslated static labels',()=>{
 });
 
 
-test('service cards, accreditation tabs and indicator dialogs stay accessible and localized',()=>{
+test('service cards, accreditation tabs and the indicator workspace stay accessible and localized',()=>{
   const {accreditationEnabled} = load('src/lib/accreditation/availability.ts');
   for(const locale of ['ru','uz','en']) {
     language=locale;
@@ -138,9 +141,9 @@ test('service cards, accreditation tabs and indicator dialogs stay accessible an
       assert.ok(tabs.includes(`aria-labelledby="accreditation-tab-${type}"`));
       if(locale!=='ru') assertLocalized(tabs);
     }
-    const dialog=render('src/components/accreditation/IndicatorDrawer.tsx',{locale,code:'1.1',title:'Example indicator',status:'Review',statusKind:'review',progress:25,dueDate:null,children:React.createElement('p',null,'Evidence details')});
-    assert.match(dialog,/aria-haspopup="dialog"/);assert.match(dialog,/<dialog[^>]+aria-labelledby=/);
-    assert.doesNotMatch(dialog,/<dialog[^>]+\sopen(?:=|>)/);assert.match(dialog,/data-status="review"/);
-    if(locale!=='ru'){assertLocalized(services);assertLocalized(dialog);}
+    const registry=fs.readFileSync(path.join(root,'components/accreditation/IndicatorRegistry.tsx'),'utf8');
+    assert.match(registry,/id="indicator-work-area" tabIndex=\{-1\}/);
+    assert.match(registry,/role="group" aria-label=\{t\("view"\)\}/);
+    if(locale!=='ru')assertLocalized(services);
   }
 });

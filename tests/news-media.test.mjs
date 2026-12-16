@@ -6,9 +6,9 @@ import vm from 'node:vm';
 import { webcrypto } from 'node:crypto';
 function load(path, deps = {}) {
   const compiled = ts.transpileModule(fs.readFileSync(path, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
-  const module = { exports: {} };
-  vm.runInNewContext(compiled, { exports: module.exports, module, URL, crypto: webcrypto, require: name => { if (!(name in deps)) throw new Error(name); return deps[name]; } });
-  return module.exports;
+  const runtimeModule = { exports: {} };
+  vm.runInNewContext(compiled, { exports: runtimeModule.exports, module: runtimeModule, URL, crypto: webcrypto, require: name => { if (!(name in deps)) throw new Error(name); return deps[name]; } });
+  return runtimeModule.exports;
 }
 const media = load('src/lib/newsMedia.ts');
 const origin = 'https://example.supabase.co';

@@ -5,7 +5,6 @@ import { createClient } from "@supabase/supabase-js";
 import { useEffect, useMemo, useState } from "react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import { rankingStyles as styles } from "@/components/portals/styles";
 
 type Period = {id:string; label:string; published_at:string; publication_ref:string|null};
 type Row = {name:string; department:string; faculty:string; place:number; total:number};
@@ -88,10 +87,10 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
     const members=leaders.filter(row=>row.place===place);
     return members.length ? [{place,members}] : [];
   });
-  return <section id="published-ranking" className={styles.panel} aria-labelledby="published-ranking-title">
-    <div className={styles.tableHeader}>
+  return <section id="published-ranking" className="portal-panel" aria-labelledby="published-ranking-title">
+    <div className="ranking-table-header">
       <h2 id="published-ranking-title">{t.final}</h2>
-      {!!result?.periods.length&&<label className={styles.field}><span>{t.period}</span>
+      {!!result?.periods.length&&<label className="portal-field"><span>{t.period}</span>
         <select value={result.period?.id||""} onChange={event=>{
           setRequested(event.target.value);setResult(null);setError("");setFilter("");setDepartment("");setFaculty("");
         }}>
@@ -99,14 +98,14 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
         </select>
       </label>}
     </div>
-    {error?<div className={styles.stack}><p className={styles.error} role="alert">{error}</p><button type="button" className={styles.button} onClick={()=>{
+    {error?<div className="ranking-stack"><p className="ranking-error" role="alert">{error}</p><button type="button" className="ranking-button" onClick={()=>{
       setError("");setRequestVersion(n=>n+1);
     }}>{t.refresh}</button></div> : !result ? <p role="status">{t.loading}</p> : !result.period ? <div className="grid justify-items-center gap-3 rounded-xl border border-dashed border-border bg-muted/30 px-5 py-10 text-center">
       <Trophy aria-hidden className="size-9 text-muted-foreground" />
       <p className="max-w-md text-muted-foreground">{t.unpublishedHelp}</p>
     </div> : <>
-      <div className={styles.publicationBanner}>
-        <span className={styles.tag}>{t.published}</span><strong>{result.period.label}</strong>
+      <div className="ranking-publication-banner">
+        <span className="ranking-tag">{t.published}</span><strong>{result.period.label}</strong>
         <time dateTime={result.period.published_at}>{new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeZone:"Asia/Tashkent"}).format(new Date(result.period.published_at))}</time>
         {result.period.publication_ref&&<span>{t.publicationDecision} {result.period.publication_ref}</span>}
       </div>
@@ -136,28 +135,28 @@ export function PublicRanking({locale,url,publishableKey}:{locale:SupplementLoca
           })}
         </ol>
       </section>}
-      <div className={styles.filters}>
-        <label className={styles.field}><span>{sorting.label}</span><select value={sort} onChange={event=>setSort(event.target.value)}>
+      <div className="ranking-filters">
+        <label className="portal-field"><span>{sorting.label}</span><select value={sort} onChange={event=>setSort(event.target.value)}>
           <option value="place">{t.rank}</option><option value="name">{t.name}</option>
           <option value="department">{t.department}</option><option value="scoreAsc">{sorting.score}</option>
         </select></label>
-        <label className={styles.field}><span>{t.search}</span><div className={styles.search}><Search size={17} aria-hidden /><input type="search" value={filter} onChange={event=>setFilter(event.target.value)} /></div></label>
-        <label className={styles.field}><span>{t.department}</span><select value={department} onChange={event=>setDepartment(event.target.value)}><option value="">{t.allDepartments}</option>{departments.map(value=><option key={value}>{value}</option>)}</select></label>
-        <label className={styles.field}><span>{t.faculty}</span><select value={faculty} onChange={event=>setFaculty(event.target.value)}><option value="">{t.allFaculties}</option>{faculties.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label className="portal-field"><span>{t.search}</span><div className="ranking-search"><Search size={17} aria-hidden /><input type="search" value={filter} onChange={event=>setFilter(event.target.value)} /></div></label>
+        <label className="portal-field"><span>{t.department}</span><select value={department} onChange={event=>setDepartment(event.target.value)}><option value="">{t.allDepartments}</option>{departments.map(value=><option key={value}>{value}</option>)}</select></label>
+        <label className="portal-field"><span>{t.faculty}</span><select value={faculty} onChange={event=>setFaculty(event.target.value)}><option value="">{t.allFaculties}</option>{faculties.map(value=><option key={value}>{value}</option>)}</select></label>
       </div>
-      <p className={styles.muted}>{t.filtered} {filtered.length} / {rows.length}</p>
-      <div id="rankings-table" className={`${styles.tableScroll} scroll-mt-24`}><table>
+      <p className="portal-muted">{t.filtered} {filtered.length} / {rows.length}</p>
+      <div id="rankings-table" className="ranking-table-scroll scroll-mt-24"><table>
         <thead><tr><th scope="col">{t.rank}</th><th scope="col">{t.name}</th><th scope="col" className="hidden sm:table-cell">{t.department}</th><th scope="col">{t.score}</th></tr></thead>
         <tbody>{filtered.map((row,index)=>{
           const award = awards[row.place as keyof typeof awards];
           const Icon = award?.icon;
           return <tr key={index}>
           <td>{Icon ? <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 font-bold tabular-nums ${award.badge}`}><Icon size={16} aria-hidden />{row.place}</span> : row.place}</td><th scope="row" className="[overflow-wrap:anywhere]">{row.name}<small>{row.faculty}</small><small className="sm:!hidden">{row.department}</small></th><td className="hidden sm:table-cell">{row.department}</td>
-          <td><span className={styles.score}>{number.format(row.total)}</span></td>
+          <td><span className="ranking-tag">{number.format(row.total)}</span></td>
           </tr>;
         })}</tbody>
       </table></div>
-      {!filtered.length&&<p className={styles.muted}>{t.empty}</p>}
+      {!filtered.length&&<p className="portal-muted">{t.empty}</p>}
     </>}
   </section>;
 }

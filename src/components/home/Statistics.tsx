@@ -1,54 +1,34 @@
-import { AnimatedCounter } from "@/components/motion/UnifiedMotion";
-import { useLocale } from "next-intl";
-import { surveyText } from "@/lib/surveyI18n";
-import { useTranslations } from "next-intl";
+import { ArrowUpRight, GraduationCap, UsersRound } from "lucide-react";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/routing";
+import { instituteNumberLocale, snapshotDate, type Language } from "@/lib/institute/copy";
+import type { Staff, Students } from "@/lib/institute/types";
 
-export function Statistics() {
-  const currentLocale = useLocale();
-  const tr = (text: string) => surveyText(currentLocale, text);
+export async function Statistics({ locale, students, staff }: {
+  locale: Language; students: Students | null; staff: Staff | null;
+}) {
+  if (!students && !staff) return null;
+  const t = await getTranslations({ locale, namespace: "PortalShell" });
+  const formatter = new Intl.NumberFormat(instituteNumberLocale(locale));
+  const stats = [
+    { snapshot: students, key: "studentHeadcount", section: "students", icon: UsersRound },
+    { snapshot: staff, key: "staffHeadcount", section: "staff", icon: GraduationCap },
+  ] as const;
 
-  const t = useTranslations("Statistics");
-
-  const statistics = [
-    { icon: "🎓", number: "100+", title: t("monitoring"), href: "/about", color: "text-blue-700", bg: "bg-blue-50", line: "bg-blue-500" },
-    { icon: "📄", number: "32+", title: t("documents"), href: "/documents", color: "text-emerald-700", bg: "bg-emerald-50", line: "bg-emerald-500" },
-    { icon: "📊", number: "10+", title: t("surveys"), href: "/news", color: "text-sky-700", bg: "bg-sky-50", line: "bg-sky-500" },
-    { icon: "👥", number: "1800+", title: t("students"), href: "/employees", color: "text-orange-600", bg: "bg-orange-50", line: "bg-orange-500" }
-  ];
-
-  return (
-    <section className="container-main py-12">
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
-        {statistics.map((item) => (
-          <Link
-            key={item.title}
-            href={item.href}
-            className="rounded-[22px] bg-white p-5 shadow-lg shadow-slate-200/70 transition hover:-translate-y-1 hover:shadow-xl"
-          >
-            <div className="flex items-center gap-4">
-              <div className={`flex h-14 w-14 items-center justify-center rounded-full text-3xl ${item.bg}`}>
-                {item.icon}
-              </div>
-
-              <div>
-                <h2 className={`text-3xl font-extrabold ${item.color}`}>
-                  <AnimatedCounter value={Number.parseInt(item.number,10)} suffix="+" locale={currentLocale}/>
-                </h2>
-                <p className="mt-1 text-sm font-semibold text-slate-800">
-                  {item.title}
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 h-1 rounded-full bg-slate-100">
-              <div className={`h-1 w-12 rounded-full ${item.line}`} />
-            </div>
-
-            <p className="mt-3 text-xs font-semibold text-blue-700">{tr("Подробнее →")}</p>
-          </Link>
-        ))}
-      </div>
-    </section>
-  );
+  return <section className="container-main pb-8" aria-labelledby="home-statistics">
+    <h2 id="home-statistics" className="mb-4 text-2xl font-extrabold">{t("hemisData")}</h2>
+    <ul className="grid gap-3 sm:grid-cols-2">
+      {stats.map(({ snapshot, key, section, icon: Icon }) => snapshot && <li key={section}>
+        <Link href={`/analytics#${section}`} className="group grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-3 rounded-xl border border-border bg-card p-4 hover:border-brand sm:p-6">
+          <Icon aria-hidden className="mt-1 size-6 text-emerald-ink" />
+          <div>
+            <span className="block text-sm font-semibold">{t(key)}</span>
+            <strong className="block text-3xl font-extrabold tabular-nums text-brand">{formatter.format(snapshot.total)}</strong>
+            <time dateTime={snapshot.asOf} className="mt-1 block text-sm text-muted-foreground">{snapshotDate(snapshot.asOf, locale)}</time>
+          </div>
+          <ArrowUpRight aria-hidden className="size-5 text-brand" />
+        </Link>
+      </li>)}
+    </ul>
+  </section>;
 }

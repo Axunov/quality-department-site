@@ -9,7 +9,6 @@ import type { Metadata } from "next";
 import "../globals.css";
 import { ScrollProgressBar } from "@/components/motion/UnifiedMotion";
 import "../editorial.css";
-import "../final-polish.css";
 
 type Props = {
   children: React.ReactNode;

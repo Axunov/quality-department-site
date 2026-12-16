@@ -6,14 +6,13 @@ import type { ReactNode } from "react";
 import { facultyRubric, facultySections, sectionMax, sectionScore, type Scores } from "@/lib/supplements/faculty";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import type { SupplementLocale } from "@/lib/supplements/copy";
-import { supplementStyles as styles } from "@/components/portals/styles";
 
 export type Criterion = typeof facultyRubric[number];
 
 export function SectionCards({ locale, scores }: { locale: SupplementLocale; scores?: Scores }) {
   const t = facultyCopy[locale];
-  return <div className={styles.metrics}>
-    {facultySections.map(section => <div className={styles.metric} key={section}>
+  return <div className="evaluation-metrics">
+    {facultySections.map(section => <div className="evaluation-metric" key={section}>
       <strong>{scores ? `${sectionScore(section,scores)} / ` : ""}{sectionMax(section)}</strong><span>{t[section]}</span>
     </div>)}
   </div>;
@@ -25,36 +24,36 @@ export function CriterionChecklist({ locale, renderItem, review }: {
   locale: SupplementLocale; renderItem?: (item: Criterion) => ReactNode; review?: ReviewDisplay;
 }) {
   const t = facultyCopy[locale];
-  return <section className={styles.stack} aria-label={t.sections}>
-    {facultySections.map(section => <details key={section} open className={review ? styles.reviewSection : styles.item}>
-      {review ? <summary className={styles.reviewSectionHeading}>
-        <span>{t[section]}</span><span className={styles.criterionPoints}>{sectionScore(section,review.scores)} / {sectionMax(section)}</span>
+  return <section className="evaluation-stack" aria-label={t.sections}>
+    {facultySections.map(section => <details key={section} open className={review ? "evaluation-review-section" : "evaluation-item"}>
+      {review ? <summary className="evaluation-review-section-heading">
+        <span>{t[section]}</span><span className="evaluation-criterion-points">{sectionScore(section,review.scores)} / {sectionMax(section)}</span>
         <ChevronDown size={17} aria-hidden="true" />
       </summary> : <summary>{t[section]} · {sectionMax(section)}</summary>}
-      <ul className={review ? styles.reviewList : styles.criterionList}>
+      <ul className={review ? "evaluation-review-list" : "evaluation-criterion-list"}>
         {facultyRubric.filter(item => item.section === section).map(item => {
           const description = <>
-            <p className={styles.criterionDetail}>{item.detail[locale]}</p>
-            {item.id === "1.2" && <p className={styles.help}>{t.survey}</p>}
+            <p className="evaluation-criterion-detail">{item.detail[locale]}</p>
+            {item.id === "1.2" && <p className="portal-muted">{t.survey}</p>}
           </>;
           if (review) return <li key={item.id}>
-            <details className={styles.reviewCriterion} open={item.id === review.firstCriterion}>
-              <summary className={styles.reviewCriterionHeading}>
-                <span className={styles.criterionId}>{item.id}</span>
+            <details className="evaluation-review-criterion" open={item.id === review.firstCriterion}>
+              <summary className="evaluation-review-criterion-heading">
+                <span className="evaluation-criterion-id">{item.id}</span>
                 <strong>{item.title[locale]}</strong>
-                <span className={styles.criterionPoints}>{review.scores[item.id] ?? 0} / {item.max}</span>
+                <span className="evaluation-criterion-points">{review.scores[item.id] ?? 0} / {item.max}</span>
                 <ChevronDown size={17} aria-hidden="true" />
               </summary>
-              <div className={styles.reviewCriterionBody}>
-                <div className={styles.criterionMaterials}>{description}{renderItem?.(item)}</div>
-                <div className={styles.criterionScoring}>{review.renderScore(item)}</div>
+              <div className="evaluation-review-criterion-body">
+                <div className="evaluation-criterion-materials">{description}{renderItem?.(item)}</div>
+                <div className="evaluation-criterion-scoring">{review.renderScore(item)}</div>
               </div>
             </details>
           </li>;
           return <li key={item.id}>
-            <div className={styles.criterionHeading}>
-              <span className={styles.status}>{item.id}</span><strong>{item.title[locale]}</strong>
-              <span className={styles.status}>0–{item.max} {t.score.toLocaleLowerCase(locale)}</span>
+            <div className="evaluation-criterion-heading">
+              <span className="ranking-tag">{item.id}</span><strong>{item.title[locale]}</strong>
+              <span className="ranking-tag">0–{item.max} {t.score.toLocaleLowerCase(locale)}</span>
             </div>
             {description}
             {renderItem?.(item)}
@@ -74,7 +73,7 @@ export function WorkChecklist({ locale, completed, renderItem }: {
   const [section, setSection] = useState<(typeof facultySections)[number]>(facultySections[0]);
   const id = useId();
   const keys = useRef(new Map<string, HTMLButtonElement>());
-  return <section className={styles.stack} aria-label={t.sections}>
+  return <section className="evaluation-stack" aria-label={t.sections}>
     <div role="tablist" aria-label={t.sections} className="flex gap-2 overflow-x-auto border-b border-border pb-2">
       {facultySections.map((group, index) => {
         const criteria = facultyRubric.filter(item => item.section === group);
@@ -95,20 +94,20 @@ export function WorkChecklist({ locale, completed, renderItem }: {
             setSection(next);
             keys.current.get(next)?.focus();
           }}>
-          {t[group]} <span className={styles.status}>{count}/{criteria.length}</span>
+          {t[group]} <span className="ranking-tag">{count}/{criteria.length}</span>
         </button>;
       })}
     </div>
     {facultySections.map(group => <div key={group} role="tabpanel" id={id+"-panel-"+group}
       aria-labelledby={id+"-"+group} hidden={section !== group}>
-      <ul className={styles.criterionList}>
+      <ul className="evaluation-criterion-list">
         {facultyRubric.filter(item => item.section === group).map(item => <li key={item.id}>
-          <div className={styles.criterionHeading}>
-            <span className={styles.status}>{item.id}</span><strong>{item.title[locale]}</strong>
-            <span className={styles.criterionPoints}>0–{item.max} {t.score.toLocaleLowerCase(locale)}</span>
+          <div className="evaluation-criterion-heading">
+            <span className="ranking-tag">{item.id}</span><strong>{item.title[locale]}</strong>
+            <span className="evaluation-criterion-points">0–{item.max} {t.score.toLocaleLowerCase(locale)}</span>
           </div>
-          <p className={styles.criterionDetail}>{item.detail[locale]}</p>
-          {item.id === "1.2" && <p className={styles.help}>{t.survey}</p>}
+          <p className="evaluation-criterion-detail">{item.detail[locale]}</p>
+          {item.id === "1.2" && <p className="portal-muted">{t.survey}</p>}
           {renderItem(item)}
         </li>)}
       </ul>
