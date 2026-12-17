@@ -1,7 +1,7 @@
 import { getLocale } from "next-intl/server";
 import { surveyText } from "@/lib/surveyI18n";
 import EmployeeEditForm from "@/components/admin/EmployeeEditForm";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -16,6 +16,7 @@ export default async function EmployeeEditPage({
 
   const { id } = await params;
 
+  const supabase = await createClient();
   const { data: employee, error } = await supabase
     .from("employees")
     .select("*")

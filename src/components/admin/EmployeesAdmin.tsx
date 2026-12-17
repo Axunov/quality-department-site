@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/routing";
-import { supabase } from "@/lib/supabase";
+import { createClient } from "@/lib/supabase/client";
+import { notifyEmployeesChanged } from "@/lib/employeePublication";
 
 const labels = {
   ru: {
@@ -57,6 +58,7 @@ const labels = {
 };
 
 export default function EmployeesAdmin() {
+  const supabase = useMemo(() => createClient(), []);
   const [employees, setEmployees] = useState<any[]>([]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
@@ -130,6 +132,7 @@ export default function EmployeesAdmin() {
   setLoading(false);
   return;
 }     else {
+      notifyEmployeesChanged();
       setMessage(t.added);
       await loadEmployees();
     }
@@ -143,13 +146,16 @@ export default function EmployeesAdmin() {
     const { error } = await supabase
       .from("employees")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .select("id")
+      .single();
 
     if (error) {
       alert("Ошибка удаления: " + error.message);
       return;
     }
 
+    notifyEmployeesChanged();
     await loadEmployees();
   }
 
@@ -198,6 +204,7 @@ export default function EmployeesAdmin() {
       return;
     }
 
+    notifyEmployeesChanged();
     alert(`Импортировано: ${employeesToInsert.length}`);
     await loadEmployees();
   }

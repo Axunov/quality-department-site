@@ -2,8 +2,9 @@
 
 import { useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { supabase } from "@/lib/supabase";
+import { useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { notifyEmployeesChanged } from "@/lib/employeePublication";
 
 type Employee = {
   id: string;
@@ -124,6 +125,7 @@ export default function EmployeeEditForm({
 }: {
   employee: Employee;
 }) {
+  const supabase = useMemo(() => createClient(), []);
   const locale = useLocale();
   const router = useRouter();
 
@@ -236,7 +238,9 @@ export default function EmployeeEditForm({
     const { error } = await supabase
       .from("employees")
       .update(payload)
-      .eq("id", employee.id);
+      .eq("id", employee.id)
+      .select("id")
+      .single();
 
     if (error) {
       setMessage("Ошибка сохранения: " + error.message);
@@ -244,6 +248,7 @@ export default function EmployeeEditForm({
       return;
     }
 
+    notifyEmployeesChanged();
     setMessage(t.success);
     setLoading(false);
     router.refresh();

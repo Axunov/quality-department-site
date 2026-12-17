@@ -1,5 +1,7 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { subscribeEmployeeChanges } from "@/lib/employeePublication";
 import { UserRound } from "lucide-react";
 import { normalizeUzbekSearch } from "@/lib/uzbekAlphabet";
 import CopyContact from "./CopyContact";
@@ -16,6 +18,8 @@ const normalize=(value:string,locale:EditorialLocale)=>locale==="uz"?normalizeUz
 const options=(rows:string[],lang:EditorialLocale)=>[...new Set(rows.filter(Boolean))].sort((a,b)=>a.localeCompare(b,lang));
 
 export default function EmployeeDirectory({people,locale}:{people:DirectoryEntry[];locale:EditorialLocale}){
+ const router=useRouter();
+ useEffect(()=>subscribeEmployeeChanges(()=>router.refresh()),[router]);
  const [query,setQuery]=useState(""),[dept,setDept]=useState(""),[position,setPosition]=useState("");
  const t=employeesCopy[locale], f=ui[locale];
  const matches=people.filter(p=>(!dept||p.department===dept)&&(!position||p.position===position)&&normalize(p.name,locale).includes(normalize(query,locale)));
