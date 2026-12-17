@@ -5,6 +5,10 @@ import EmployeeDirectory from "@/components/editorial/EmployeeDirectory";
 import { employeesCopy } from "@/components/editorial/employeesCopy";
 import { EditorialContents, EditorialIntro, EditorialSection, editorialLocale } from "@/components/editorial/EditorialPage";
 
+// Employee cards are published directly from Supabase, independently of deployments.
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
 export default async function EmployeesPage({params}:{params:Promise<{locale:string}>}){
  const locale=editorialLocale((await params).locale),t=employeesCopy[locale];
  const employees=await getEmployees();
