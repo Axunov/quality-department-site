@@ -1,11 +1,10 @@
 import { Link } from "@/i18n/routing";
-import { ArrowUpRight, Building2, ClipboardCheck, GraduationCap, Landmark, ReceiptText, UserRoundCog, UserRoundPlus } from "lucide-react";
+import { ArrowUpRight, Building2, GraduationCap, UserRoundCog, UserRoundPlus } from "lucide-react";
 import { portalText, type SupplementLocale } from "@/lib/supplements/copy";
 import { portalRoute, type PortalArea } from "@/lib/supplements/portal";
 
 const icons = {
-  registration: UserRoundPlus, teacher: GraduationCap, commission: ClipboardCheck,
-  council: Landmark, accounting: ReceiptText, administration: UserRoundCog,
+  registration: UserRoundPlus, teacher: GraduationCap, administration: UserRoundCog,
 };
 
 export function StaffCards({ locale }: { locale: SupplementLocale }) {
@@ -13,7 +12,7 @@ export function StaffCards({ locale }: { locale: SupplementLocale }) {
   return <section id="staff" className="evaluation-staff-section">
     <h2><Building2 size={21} aria-hidden /> {t.staff}</h2>
     <div className="evaluation-role-grid">
-      {(["commission","council","accounting","administration"] as const).map(area => {
+      {(["administration"] as const).map(area => {
         const Icon = icons[area];
         return <Link key={area} className="evaluation-role-card" href={portalRoute(area)}>
           <span className="evaluation-card-icon"><Icon size={22} aria-hidden /></span>

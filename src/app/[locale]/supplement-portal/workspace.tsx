@@ -9,10 +9,9 @@ import { getSupplementCopy, portalText, type CopyKey, type SupplementLocale } fr
 import { createWorkspaceClient, evidenceUrl, uploadEvidence, workspaceRpc, type Upload } from "@/lib/supplements/workspace-api";
 import type { Inputs, Mutation, Run, State, Status } from "@/lib/supplements/workspace-types";
 import { AuthForm } from "@/components/portals/supplements/auth-form";
-import { People, StaffEnrollmentForm } from "@/components/portals/supplements/staff";
+import { People } from "@/components/portals/supplements/staff";
 import { Button, Field, formString } from "@/components/portals/supplements/form-parts";
 import { Dossier, NewApplication } from "@/components/portals/supplements/dossier";
-import { AccountingExportTable } from "@/components/portals/supplements/accounting";
 import { DocumentPreview } from "@/components/portals/supplements/document-preview";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
@@ -133,7 +132,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
     : notice ? <p className="ranking-notice" role="status">{t(notice)}</p> : null;
   const accountRole = state?.profile?.role ?? state?.registration_role;
   const ownArea = accountRole && portalAreas.find(candidate => candidate !== "registration" && areaRole[candidate] === accountRole);
-  const wrongArea = role !== "teacher" && state?.profile?.active && state.profile.role !== role;
+  const wrongArea = Boolean(state?.profile?.active && state.profile.role !== role);
   let content: ReactNode;
   if (identity === undefined) content = <p>{t("loading")}</p>;
   else if (!identity || recovery) content = <AuthForm client={client} locale={locale} area={area} recovery={recovery} busy={busy}
@@ -178,7 +177,7 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
         <div><strong>{profile.name}</strong><p>{profile.department}</p></div>
         <span>{t(role)}</span>
       </div>
-      {role !== "accountant" && <dl className="my-4 grid gap-2 sm:grid-cols-3">
+      {<dl className="my-4 grid gap-2 sm:grid-cols-3">
         {([[ClipboardList,ui.register,applications.length],[Inbox,ui.queue,pendingCount],[CheckCircle2,ui.completed,approvedCount]] as const).map(([Icon,label,value]) =>
           <div key={label} className="grid grid-cols-[auto_1fr] items-center gap-3 rounded-xl border border-border bg-[var(--surface-soft)] px-3 py-2.5">
             <Icon size={19} className="text-[var(--primary)] [.dark_&]:text-blue-200" aria-hidden />
@@ -187,11 +186,9 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
       </dl>}
       {role === "admin" && <details className="evaluation-workspace-settings">
         <summary><Settings2 size={18} aria-hidden />{t("staff")}</summary>
-        <StaffEnrollmentForm t={t} entries={state.staff_enrollments ?? []} run={run} busy={busy} />
         <People locale={locale} users={state.people} run={run} busy={busy} />
       </details>}
-      {role === "accountant" && <AccountingExportTable locale={locale} payments={state.payments} run={run} busy={busy} />}
-      {role !== "accountant" && <div className="evaluation-workspace-grid">
+      {<div className="evaluation-workspace-grid">
         <aside className="evaluation-registry">
           <div className="evaluation-registry-heading">
             <h3>{t(role === "teacher" ? "mine" : "cases")}</h3>
@@ -219,12 +216,12 @@ export function Workspace({ locale, url, publishableKey, area }: { locale: Suppl
           {filtered.map(item => <button type="button" key={item.id} className="evaluation-registry-case"
             aria-pressed={selected !== "new" && displayed?.id === item.id} disabled={busy} onClick={() => selectCase(item.id)}>
             <strong>{item.owner_id !== profile.id ? item.name : item.academic_year}</strong>
-            <span>{item.can_claim ? t("sharedQueue") : item.review_draft ? t("reviewDraftSaved") : t(item.status)}</span>
+            <span>{item.review_draft ? t("reviewDraftSaved") : t(item.status)}</span>
           </button>)}
         </aside>
         <div className="evaluation-workspace-detail">
           {selected === "new" && role === "teacher" ? <NewApplication locale={locale} run={run} busy={busy} />
-            : displayed ? <Dossier key={displayed.id + displayed.status + String(reviewReset)} app={displayed} profile={profile} people={state.people}
+            : displayed ? <Dossier key={displayed.id + displayed.status + String(reviewReset)} app={displayed} profile={profile}
               locale={locale} busy={busy} run={run} upload={upload} open={open} onUnsaved={trackUnsaved}
               publicationNotes={applications.filter(item=>item.owner_id===profile.id&&item.id!==displayed.id)
                 .flatMap(item=>item.evidence.filter(entry=>entry.criterion==="7").map(entry=>entry.note))}

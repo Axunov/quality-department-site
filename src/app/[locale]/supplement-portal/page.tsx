@@ -1,12 +1,11 @@
 import { Link } from "@/i18n/routing";
-import { ArrowDown, ArrowUpRight, BookOpen, ClipboardList, GraduationCap, ListChecks } from "lucide-react";
+import { ArrowUpRight, BookOpen, ClipboardList, GraduationCap, ListChecks } from "lucide-react";
 import type { Metadata } from "next";
 import { getSupplementCopy, portalText } from "@/lib/supplements/copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { facultyCopy } from "@/lib/supplements/faculty-copy";
 import { academicYear, facultyRubric, facultySections, maxFacultyScore, sectionMax } from "@/lib/supplements/faculty";
 import { portalPath, portalRoute, supplementLocale } from "@/lib/supplements/portal";
-import { StaffCards } from "./portal-parts";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -36,7 +35,7 @@ export default async function PortalHome({ params }: Props) {
         <div className="mt-6 flex flex-wrap gap-2 [&_a]:inline-flex [&_a]:items-center [&_a]:gap-2 [&_a]:rounded-lg [&_a]:border [&_a]:border-white/35 [&_a]:px-3.5 [&_a]:py-2 [&_a]:text-sm [&_a]:font-semibold [&_a]:text-white [&_a]:hover:bg-white/15 [&_a:first-child]:bg-white [&_a:first-child]:!text-[#0d2748]">
           <Link href={portalRoute("teacher")}><GraduationCap size={18} aria-hidden />{p.teacher}</Link>
           <Link href={portalRoute("registration")}>{p.registration}</Link>
-          <a href="#staff">{p.staff}<ArrowDown size={16} aria-hidden /></a>
+          <Link href={portalRoute("administration")}>{p.administration}</Link>
         </div>
       </div>
       <aside className={`evaluation-rubric-overview !bg-[var(--surface)] text-[var(--foreground)]`} aria-label={t.total}>
@@ -50,8 +49,6 @@ export default async function PortalHome({ params }: Props) {
     </section>
     <div className="evaluation-portal-resources">
       <Link href={portalRoute("documents")}><BookOpen size={20} aria-hidden /><strong>{t.rubric}</strong><ArrowUpRight size={16} aria-hidden /></Link>
-      <Link href={portalRoute("demo")}><ClipboardList size={20} aria-hidden /><strong>{t.demo}</strong><ArrowUpRight size={16} aria-hidden /></Link>
     </div>
-    <StaffCards locale={locale} />
   </main>;
 }

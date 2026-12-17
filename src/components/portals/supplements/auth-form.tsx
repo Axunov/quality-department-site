@@ -4,9 +4,8 @@ import { Link } from "@/i18n/routing";
 
 import { useState } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { areaRole, portalPath, portalRoute, type PortalArea } from "@/lib/supplements/portal";
+import { portalPath, portalRoute, type PortalArea } from "@/lib/supplements/portal";
 import { getSupplementCopy, type CopyKey, type SupplementLocale } from "@/lib/supplements/copy";
-import { staffRoles } from "@/lib/supplements/workspace-types";
 import { Button, Field, formString, handleForm } from "./form-parts";
 
 export function AuthForm({ client, locale, area, recovery, busy, onAuth, authResult, onRecovered }: {
@@ -17,7 +16,6 @@ export function AuthForm({ client, locale, area, recovery, busy, onAuth, authRes
 }) {
   const t = getSupplementCopy(locale);
   const [mode, setMode] = useState<"reset" | "signUp" | "signIn">(area === "registration" ? "signUp" : "signIn");
-  const staffSignup = staffRoles.some(role => role === areaRole[area]);
   return <div className="evaluation-stack">
     <form className="evaluation-stack" onSubmit={handleForm(data => onAuth(async () => {
       const email = formString(data, "email").trim();
@@ -42,7 +40,7 @@ export function AuthForm({ client, locale, area, recovery, busy, onAuth, authRes
     {!recovery && area === "registration" && <Link className="evaluation-text-link" href={portalRoute("teacher")}>{t("signIn")}</Link>}
     {!recovery && area !== "registration" && <div className="ranking-row">
       {mode === "signIn" ? <>
-        {staffSignup && <Button disabled={busy} onClick={() => setMode("signUp")}>{t("signUp")}</Button>}
+        {area === "teacher" && <Link className="evaluation-text-link" href={portalRoute("registration")}>{t("signUp")}</Link>}
         <Button disabled={busy} onClick={() => setMode("reset")}>{t("reset")}</Button>
       </> : <Button disabled={busy} onClick={() => setMode("signIn")}>{t("signIn")}</Button>}
     </div>}

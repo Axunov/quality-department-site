@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { parseDocumentReturn, evidenceToken } from "@/lib/supplements/document-return";
-import { Eye, FileCheck2, Inbox, Paperclip } from "lucide-react";
+import { Eye, FileCheck2, Paperclip } from "lucide-react";
 import { useEffect, useState } from "react";
 import { academicYear, facultyRubric, maxFacultyScore } from "@/lib/supplements/faculty";
 import type { Application, Inputs, Profile, Run } from "@/lib/supplements/workspace-types";
@@ -12,9 +12,8 @@ import { Button, Field, formString, handleForm } from "./form-parts";
 import { ReviewDecisionPanel } from "./review";
 import { EvidenceUploaderModal } from "./evidence-editor";
 import { DossierSummaryCard } from "./DossierSummaryCard";
-import { LiveAllowanceCalculator } from "./LiveAllowanceCalculator";
+import { LiveScoreCalculator } from "./LiveScoreCalculator";
 import { CaseTimeline } from "./case-timeline";
-import { portalPath } from "@/lib/supplements/portal";
 import { completionCopy } from "@/lib/supplements/completion-copy";
 import { evaluationUi } from "@/lib/supplements/interface-copy";
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
@@ -39,8 +38,8 @@ export function NewApplication({ locale, run, busy }: { locale: SupplementLocale
   </form>;
 }
 
-export function Dossier({ app, profile, people, locale, busy, run, upload, open, saveEvidence, onUnsaved, publicationNotes }: {
-  publicationNotes:readonly string[]; app: Application; profile: Profile; people: Profile[]; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
+export function Dossier({ app, profile, locale, busy, run, upload, open, saveEvidence, onUnsaved, publicationNotes }: {
+  publicationNotes:readonly string[]; app: Application; profile: Profile; locale: SupplementLocale; busy: boolean; run: Run; upload: Upload;
   open: (path: string, title: string) => void;
   onUnsaved: (dirty: boolean) => void;
   saveEvidence: (build: () => Promise<Inputs["evidence"]>) => Promise<boolean>;
@@ -68,23 +67,8 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
   }
   const owner = app.owner_id === profile.id;
   const editable = owner && (app.status === "draft" || app.status === "revision");
-  const reviewing = !owner && app.status === "submitted" && (profile.role === "admin" || (profile.role === "expert" && app.experts.includes(profile.id)));
+  const reviewing = !owner && app.status === "submitted" && profile.role === "admin";
   const deciding = !owner && app.status === "reviewed" && app.can_finalize;
-  if (app.approved_summary) return <article className="evaluation-item">
-    <h3>{app.name} · {app.academic_year}</h3>
-    <p className="portal-muted">{app.faculty} · {app.department} · {app.position}</p>
-    <div className="evaluation-stack">
-      <p><span className="ranking-tag">{c("approved")}</span></p>
-      {app.total !== null && <div className="evaluation-metric"><strong>{app.total} / {maxFacultyScore}</strong><span>{t.total}</span></div>}
-      {app.decision_ref && <p>{t.decisionRef} · {app.decision_ref}</p>}
-    </div>
-  </article>;
-  if (app.can_claim) return <article className="evaluation-workspace-empty">
-    <Inbox size={27} aria-hidden /><h3>{app.name}</h3>
-    <p>{app.faculty} · {app.department} · {app.academic_year}</p>
-    <p>{c("claimHelp")}</p>
-    <Button primary disabled={busy} onClick={() => void run("claim",{id:app.id})}>{c("claimReview")}</Button>
-  </article>;
   const completion = completionCopy[locale];
   const evidence = new Map(app.evidence.map(item => [item.criterion,item]));
   const completed = new Set(facultyRubric.filter(item => Boolean(evidence.get(item.id)?.note?.trim() || evidence.get(item.id)?.documents.length)).map(item=>item.id));
@@ -123,7 +107,7 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
         {returned?.criterion && <strong>{upgrade("documentReturned")} {returned.criterion} · </strong>}
         {app.review_ref && <strong>{app.review_ref} · </strong>}{returned?.comment ?? app.review_note}
       </p>}
-      {owner && <LiveAllowanceCalculator locale={locale} official={app.total} covered={completed} />}
+      {owner && <LiveScoreCalculator locale={locale} official={app.total} covered={completed} />}
       {app.decision_ref && <div className="ranking-notice">
         <strong>{app.decision_ref}</strong>
         {app.decision_note && <p>{app.decision_note}</p>}
@@ -153,19 +137,9 @@ export function Dossier({ app, profile, people, locale, busy, run, upload, open,
             <strong className="ms-auto tabular-nums">{fileCount}</strong></p>
         </div>
         {hasDirty && <p className="ranking-notice" role="status">{ui.unsaved}</p>}
-        <p className="portal-muted">{t.drafts} <a className="evaluation-text-link" href={portalPath(locale,"demo")} target="_blank" rel="noopener">{t.demo}</a></p>
+        <p className="portal-muted">{t.drafts}</p>
       </>}
-      {!owner && profile.role === "admin" && ["submitted","revision","reviewed"].includes(app.status) && <details className="evaluation-workspace-settings"><summary>{c("assign")}</summary><form className="evaluation-stack"
-        onSubmit={handleForm(data => run("assign",{id:app.id,experts:data.getAll("expert").map(String)}))}>
-        {people.filter(p => p.role === "expert" && p.active && p.id !== app.owner_id).map(p => <label key={p.id} className="evaluation-check">
-          <input type="checkbox" name="expert" value={p.id} defaultChecked={app.experts.includes(p.id)} />{p.name}
-        </label>)}
-        <div className="ranking-row">
-          <Button primary disabled={busy}>{c("save")}</Button>
-          {!!app.experts.length && app.status !== "revision" && <Button disabled={busy}
-            onClick={() => void run("release_review",{id:app.id})}>{c("releaseReview")}</Button>}
-        </div>
-      </form></details>}
+
       {!owner && profile.role === "admin" && ["approved","denied"].includes(app.status) && !app.booked_at &&
         <details className="evaluation-workspace-settings">
           <summary>{c("reopenReview")}</summary>
