@@ -22,7 +22,6 @@ export default async function DocumentGuide({ params }: Props) {
       <h1>{t.rubric}</h1>
       <p>{t.drafts}</p>
       <p>{t.cap}</p>
-      <a className="evaluation-text-link evaluation-reading-source" href="https://lex.uz/uz/docs/-973497" target="_blank" rel="noreferrer">№ 20 · 10.02.2006 · LexUZ</a>
     </section>
     <section className="portal-panel"><CriterionChecklist locale={locale} /></section>
   </main>;

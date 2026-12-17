@@ -1,41 +1,16 @@
 import { getSupplementCopy, type SupplementLocale } from "@/lib/supplements/copy";
-import { staffRoles, type Profile, type Run, type StaffEnrollment } from "@/lib/supplements/workspace-types";
-import { Button, Field, formString, handleForm } from "./form-parts";
-type Copy = ReturnType<typeof getSupplementCopy>;
-
-export function StaffEnrollmentForm({ t, entries, run, busy }: { t: Copy; entries: StaffEnrollment[]; run: Run; busy: boolean }) {
-  return <section className="evaluation-item">
-    <h3>{t("staffEnrollment")}</h3>
-    <p className="portal-muted">{t("staffEnrollmentHelp")}</p>
-    <form className="evaluation-stack" onSubmit={handleForm(data => run("staff_enroll", {
-      email:formString(data, "email"), role:formString(data, "role"),
-    }))}>
-      <div className="evaluation-grid">
-        <Field label={t("email")}><input name="email" type="email" maxLength={254} required /></Field>
-        <Field label={t("staffRole")}><select name="role">
-          {staffRoles.map(role => <option key={role} value={role}>{t(role)}</option>)}
-        </select></Field>
-      </div>
-      <Button primary disabled={busy}>{t("save")}</Button>
-    </form>
-    {entries.length > 0 && <ul className="evaluation-stack">{entries.map(entry => <li className="ranking-row" key={entry.email}>
-      <span>{entry.email} · {t(entry.role)}</span>
-      <Button disabled={busy} onClick={() => void run("staff_cancel", { email:entry.email })}>{t("staffCancel")}</Button>
-    </li>)}</ul>}
-  </section>;
-}
+import type { Profile, Run } from "@/lib/supplements/workspace-types";
+import { Button, handleForm } from "./form-parts";
 
 export function People({ locale, users, run, busy }: { locale: SupplementLocale; users: Profile[]; run: Run; busy: boolean }) {
   const t = getSupplementCopy(locale);
   return <details className="evaluation-item evaluation-stack"><summary>{t("staff")} · {users.length}</summary>
     <div className="evaluation-stack">{users.map(person => <form key={person.id + person.role + String(person.active)} className="evaluation-item"
-      onSubmit={handleForm(data => run("person", { person:person.id, role:formString(data,"role"), active:data.has("active") }))}>
+      onSubmit={handleForm(data => run("person", { person:person.id, role:"teacher", active:data.has("active") }))}>
       <strong>{person.name}</strong> <span className="portal-muted">{person.department} · {person.email}</span>
       {person.role === "admin" ? <p>{t("admin")}</p> : <div className="ranking-row evaluation-stack">
-        <Field label={t("account")}><select name="role" defaultValue={person.role}>
-          {(["teacher","expert","council","accountant"] as const).map(role => <option key={role} value={role}>{t(role)}</option>)}
-        </select></Field>
-        <label className="evaluation-check"><input type="checkbox" name="active" defaultChecked={person.active} />{t("enabled")}</label>
+        <span>{t("teacher")}</span>
+        <label className="evaluation-check"><input type="checkbox" name="active" defaultChecked={person.role === "teacher" && person.active} />{t("enabled")}</label>
         <Button primary disabled={busy}>{t("save")}</Button>
       </div>}
     </form>)}</div>

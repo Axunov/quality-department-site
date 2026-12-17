@@ -1,6 +1,6 @@
 import { Link } from "@/i18n/routing";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { portalText } from "@/lib/supplements/copy";
 import { portalAreas, portalRoute, supplementLocale } from "@/lib/supplements/portal";
 import { supplementBackend } from "@/lib/supplements/portal-config";
@@ -13,13 +13,14 @@ import { facultyCopy } from "@/lib/supplements/faculty-copy";
 type Props = { params: Promise<{ locale: string; area: string }> };
 
 export function generateStaticParams() {
-  return portalAreas.map(area => ({ area }));
+  return [...portalAreas, "commission", "council", "accounting"].map(area => ({ area }));
 }
 export const dynamicParams = false;
 
 async function cabinetParams({ params }: Props) {
   const values = await params;
   const area = portalAreas.find(candidate => candidate === values.area);
+  if (["commission", "council", "accounting"].includes(values.area)) redirect(`/${supplementLocale(values.locale)}/supplement-portal`);
   if (!area) notFound();
   return { area, locale: supplementLocale(values.locale) };
 }
@@ -44,7 +45,7 @@ export default async function CabinetPage(props: Props) {
     </section>
     {backend ? <Workspace {...backend} locale={locale} area={area} /> : <>
       <p className="ranking-notice" role="status">{t.unavailable}</p>
-      <Link className="evaluation-primary" href={portalRoute("demo")}>{facultyCopy[locale].demo}</Link>
+      <Link className="evaluation-primary" href={portalRoute("documents")}>{facultyCopy[locale].rubric}</Link>
     </>}
     {area === "teacher" && <div className="ranking-row">
       <Link className="evaluation-text-link" href={portalRoute("registration")}>{t.registration}</Link>
