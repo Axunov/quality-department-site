@@ -87,12 +87,12 @@ export function AdminEvidenceWorkspace({locale,section="home",periodId,onNavigat
  async function work(fn:()=>Promise<void>,write=true){if(lock.current)return;lock.current=true;setBusy(true);setError("");setNotice("");try{await fn();await refresh();if(write)setNotice(r.done)}catch(e){setError(errorText(t,e))}finally{lock.current=false;setBusy(false)}}
  async function load(id:string){setDetail(await rpc<Detail>("detail",{dossier:id}));setSelected(id)}
  const period=state?.periods.find(p=>p.id===periodId);
- const dossiers=(state?.dossiers??[]).filter(d=>showAllPeriods||!periodId||d.period_id===periodId);
+ const dossiers=(state?.dossiers??[]).filter(d=>(section==="dossiers"&&showAllPeriods)||!periodId||d.period_id===periodId);
  const pending=state?.accounts.filter(a=>a.status==="pending").length??0;
  const counts={submitted:dossiers.filter(d=>d.status==="submitted").length,returned:dossiers.filter(d=>d.status==="returned").length,assessed:dossiers.filter(d=>d.status==="assessed").length};
  const filtered=dossiers.filter(d=>(!status||d.status===status)&&(!department||d.department===department)&&[d.name,d.department,d.period].join(" ").toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(a.status==="submitted"?0:a.status==="returned"?1:2)-(b.status==="submitted"?0:b.status==="returned"?1:2));
  const registrations=(state?.accounts??[]).filter(a=>(!regStatus||a.status===regStatus)&&[a.name,a.email,a.department,a.faculty].join(" ").toLowerCase().includes(regQuery.toLowerCase()));
- const openQueue=(s:string)=>{setStatus(s);setDetail(null);setSelected("");onNavigate("dossiers")};
+ const openQueue=(s:string)=>{setStatus(s);setQuery("");setDepartment("");setShowAllPeriods(false);setDetail(null);setSelected("");onNavigate("dossiers")};
  const title=section==="home"?w.home:section==="registration"?w.registration:section==="intake"?w.intake:w.dossiers;
  return <div className="grid gap-4">
  <header className={styles.hero}><div><h2>{title}</h2><p>{section==="registration"?t.regList:period?.label??w.noPeriod}{period&&section!=="registration"?" · "+(period.open?w.open:w.closed):""}</p></div><button className="rounded-lg border border-white/40 px-3 py-2 text-sm font-semibold text-white inline-flex items-center gap-2" disabled={busy} onClick={()=>void work(async()=>{if(section==="dossiers"&&selected)await load(selected)},false)}><RefreshCw size={16}/>{t.refresh}</button></header>
@@ -100,11 +100,11 @@ export function AdminEvidenceWorkspace({locale,section="home",periodId,onNavigat
  {!state?<p role="status">{t.wait}</p>:<>
  {section==="home"&&<>
  <div className={styles.metrics}>
- <button className={styles.metric+" "+styles.metricAction} data-tone="amber" onClick={()=>{setRegStatus("pending");onNavigate("registration")}}><span>{w.pending}</span><strong>{pending}</strong><span>{w.view}</span></button>
+ <button className={styles.metric+" "+styles.metricAction} data-tone="amber" onClick={()=>{setRegStatus("pending");setRegQuery("");onNavigate("registration")}}><span>{w.pending}</span><strong>{pending}</strong><span>{w.view}</span></button>
  {(["submitted","returned","assessed"] as const).map((k,i)=><button key={k} className={styles.metric+" "+styles.metricAction} data-tone={["blue","amber","green"][i]} onClick={()=>openQueue(k)}><span>{w[k]}</span><strong>{counts[k]}</strong><span>{w.view}</span></button>)}
  </div>
  <section className={panel}><h3 className="text-lg font-bold">{w.queue}</h3>
- {pending>0&&<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"><div><strong>{w.pending}: {pending}</strong><p className="text-sm text-muted-foreground">{t.profileHelp}</p></div><button className={btn} onClick={()=>{setRegStatus("pending");onNavigate("registration")}}>{w.review}</button></div>}
+ {pending>0&&<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"><div><strong>{w.pending}: {pending}</strong><p className="text-sm text-muted-foreground">{t.profileHelp}</p></div><button className={btn} onClick={()=>{setRegStatus("pending");setRegQuery("");onNavigate("registration")}}>{w.review}</button></div>}
  {counts.submitted>0&&<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3"><strong>{w.submitted}: {counts.submitted}</strong><button className={btn} onClick={()=>openQueue("submitted")}>{w.review}</button></div>}
  <div className="flex flex-wrap items-center justify-between gap-3 py-3"><div><strong>{period?.open?w.open:w.closed}</strong><p className="text-sm text-muted-foreground">{period?.label??w.noPeriod}</p></div><button className={secondary} onClick={()=>onNavigate(period?"intake":"method")}>{w.view}</button></div>
  <div className="flex flex-wrap gap-2"><button className={secondary} onClick={()=>onNavigate("final")}>{w.results}</button><button className={secondary} onClick={()=>openQueue("")}>{w.dossiers}</button></div>
