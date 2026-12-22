@@ -7,10 +7,12 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { parseRankingCsvRecords, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
+import { AdminEvidenceWorkspace } from "./evidence-workspace";
+import { evidenceCopy } from "@/lib/faculty-ranking/evidence-copy";
 import { PublicationControls } from "./publication-controls";
 
 type Copy = typeof rankingCopy[SupplementLocale];
-type Tab = "final" | "overview" | "method" | "roster" | "access";
+type Tab = "final" | "overview" | "method" | "roster" | "access" | "evidence";
 type Role = "admin" | "editor" | "viewer";
 type Period = {id:string; label:string; published_at:string|null; hidden_at?:string|null; methodology_ref:string|null; publication_ref:string|null};
 type Criterion = {id:string; label:string; max_value:number; weight:number};
@@ -84,7 +86,7 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
     if(op==="publish"||op==="delete_period") setTab("final");
     if(op==="hide") setTab("overview");
   },true);
-  const message=t[errorKeys[error as keyof typeof errorKeys]??"failed"];
+  const message=error.includes("dossiers_pending")?({ru:"Завершите проверку отправленных и возвращённых досье перед публикацией.",uz:"E’lon qilişdan oldin dosyelarni tekşirişni yakunlang.",en:"Complete submitted and returned dossiers before publishing."}[locale]):error.includes("criteria_have_dossiers")?({ru:"Нельзя менять критерии или удалять период с досье преподавателей.",uz:"Dosyeli davrni öçirib yoki mezonlarni özgartirib bölmaydi.",en:"Criteria and periods with dossiers cannot be removed."}[locale]):t[errorKeys[error as keyof typeof errorKeys]??"failed"];
   const live=identity && state;
   return <div id="ranking-workspace" aria-busy={busy}>
     {error&&<p className="ranking-error" role="alert">{message}</p>}
@@ -142,7 +144,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
     return (a.place??Infinity)-(b.place??Infinity)||a.name.localeCompare(b.name,locale);
   });
   const sortLabel={ru:"Сортировка",uz:"Saralash",en:"Sort by"}[locale];
-  const tabs=(["final","overview","method","roster","access"] as const).filter(x=>canManage||x==="final"||x==="method"||(x==="overview"&&state.role==="editor"));
+  const tabs=(["final","overview","evidence","method","roster","access"] as const).filter(x=>canManage||x==="final"||x==="method"||(x==="overview"&&state.role==="editor"));
   const [importLine, setImportLine] = useState<number | null>(null);
   const lineLabel = {ru:"Строка CSV",uz:"CSV satri",en:"CSV line"}[locale];
   function download(filename:string,rows:(string|number|null|undefined)[][]) {
@@ -181,7 +183,8 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
     }
   }
   return <>
-    <nav className="ranking-tabs" aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t[key]}</button>)}</nav>
+    <nav className="ranking-tabs" aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{key==="evidence"?evidenceCopy[locale].admin:t[key]}</button>)}</nav>
+    {tab==="evidence"&&canManage&&<AdminEvidenceWorkspace locale={locale}/>}
     {canManage&&period&&(tab==="final"||tab==="overview")&&<PublicationControls t={t} period={period} busy={busy} scored={rated.length}
       onHide={()=>void run("hide")} onPublish={ref=>void run("publish",{ref})}
       onDelete={()=>void run("delete_period",{confirm:period.label})} />}
@@ -333,3 +336,4 @@ function RosterForm({row,t,busy,run,finish}:{row?:Person;t:Copy;busy:boolean;run
     <div className="ranking-row"><Button primary disabled={busy}>{t.save}</Button><Button onClick={finish}>{t.cancel}</Button></div>
   </form>;
 }
+

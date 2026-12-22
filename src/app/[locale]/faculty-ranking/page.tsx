@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { Trophy } from "lucide-react";
+import { GraduationCap, LayoutDashboard, Trophy } from "lucide-react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { supplementLocale } from "@/lib/supplements/portal";
 import { rankingBackend } from "@/lib/faculty-ranking/config";
+import { evidenceCopy } from "@/lib/faculty-ranking/evidence-copy";
 import { PublicRanking } from "./public-ranking";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -26,6 +27,8 @@ export default async function FacultyRanking({params}: Props) {
         <Trophy size={50} strokeWidth={1.35} />
       </div>
     </section>
+    <div className="mb-4 flex flex-wrap gap-3"><a href={`/${locale}/faculty-ranking/teacher`} className="inline-flex items-center gap-2 rounded-xl bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800"><GraduationCap size={20}/>{evidenceCopy[locale].teacher}</a><a href={`/${locale}/faculty-ranking/manage`} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 font-semibold text-foreground"><LayoutDashboard size={20}/>{t.staffWorkspace}</a></div>
     {backend ? <PublicRanking locale={locale} {...backend} /> : <p className="portal-panel">{t.unavailable}</p>}
   </main>;
 }
+
