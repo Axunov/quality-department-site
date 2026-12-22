@@ -55,12 +55,19 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   },[client]);
   const refresh=useCallback(async (user:string,period?:string)=>{
     let data=await rpc("state",period?{period}:{}) as State;
+    if(!period&&data.role==="admin"){
+      try{
+        const {data:intakeState,error}=await client.rpc("faculty_ranking_evidence",{op:"admin_state",p:{}});
+        const current=(intakeState as {periods?:{id:string;open:boolean;published?:boolean;ready?:boolean}[]}|null)?.periods?.find(p=>p.open&&!p.published&&p.ready);
+        if(!error&&current&&current.id!==data.period?.id)data=await rpc("state",{period:current.id}) as State;
+      }catch{/* Keep the available ranking state if intake information cannot be loaded. */}
+    }
     if(!period && data.role==="viewer" && !data.period?.published_at) {
       const latest=data.periods.find(item=>item.published_at);
       if(latest) data=await rpc("state",{period:latest.id}) as State;
     }
     if(currentIdentity.current===user){setState(data);if(data.role!=="admin")setTab(prev=>prev==="home"?"final":prev);}
-  },[rpc]);
+  },[rpc,client]);
   useEffect(()=>{
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       const user=session?.user.id??null;
