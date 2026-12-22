@@ -1,5 +1,5 @@
 .shell{display:grid;grid-template-columns:228px minmax(0,1fr);gap:20px;align-items:start;margin:16px 0 30px}
-.nav{position:sticky;top:16px;border:1px solid var(--border,#d9e4ec);border-radius:16px;background:var(--card,#fff);padding:12px;min-width:0}
+.nav{position:sticky;top:80px;border:1px solid var(--border,#d9e4ec);border-radius:16px;background:var(--card,#fff);padding:12px;min-width:0}
 .navGroup{display:grid;gap:4px;padding:8px 0}
 .navGroup+ .navGroup{border-top:1px solid var(--border,#d9e4ec)}
 .navLabel{padding:5px 9px;font-size:12px;font-weight:650;color:var(--muted-foreground,#53667a)}

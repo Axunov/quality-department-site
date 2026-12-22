@@ -14,15 +14,15 @@ export type ShellItem = { href: string; label: string; icon: LucideIcon; badge?:
 export type ShellGroup = { label?: string; items: readonly ShellItem[] };
 type Notifications = { href: string; label: string; unread?: number };
 
-export function PortalAppShell({ title, locale, groups, supplementHref, children, footer, notifications }: {
+export function PortalAppShell({ title, locale, groups, supplementHref, children, footer, notifications, initiallyCollapsed = false }: {
   title: string; locale: string; groups: readonly ShellGroup[]; supplementHref?: string;
-  children: ReactNode; footer?: ReactNode; notifications?: Notifications;
+  children: ReactNode; footer?: ReactNode; notifications?: Notifications; initiallyCollapsed?: boolean;
 }) {
   const t = useTranslations("PortalShell");
   const path = usePathname();
   const sidebarId = useId();
   const dialogTitle = useId();
-  const [desktopCollapsed, setDesktopCollapsed] = useState(false);
+  const [desktopCollapsed, setDesktopCollapsed] = useState(initiallyCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);

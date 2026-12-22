@@ -8,7 +8,7 @@ export function RankingShell({ locale, supplementHref, children }: {
   locale: string; supplementHref: string; children: React.ReactNode;
 }) {
   const t = useTranslations("PortalShell");
-  return <PortalAppShell locale={locale} supplementHref={supplementHref} title={t("ranking")} groups={[{ items: [
+  return <PortalAppShell initiallyCollapsed locale={locale} supplementHref={supplementHref} title={t("ranking")} groups={[{ items: [
     { href: "/faculty-ranking/manage", label: t("manageRanking"), icon: LayoutDashboard },
     { href: "/faculty-ranking", label: t("publicRanking"), icon: Trophy },
     { href: supplementHref, label: t("academic"), icon: GraduationCap },
