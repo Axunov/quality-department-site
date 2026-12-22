@@ -45,9 +45,14 @@ $$;
 revoke all on function faculty_ranking_private.ranking_admin() from public;
 grant execute on function faculty_ranking_private.ranking_admin() to authenticated;
 create function faculty_ranking_private.ranking_file_access(object_path text, write_access boolean) returns boolean
-language sql security definer set search_path='' as $$
- select auth.uid() is not null and coalesce(auth.jwt()->>'is_anonymous','false') <> 'true'
- and exists (
+language plpgsql security definer set search_path='' as $$
+begin
+ if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then return false; end if;
+ if write_access then
+  perform 1 from faculty_ranking_private.dossiers d join faculty_ranking_private.evidence e on e.dossier_id=d.id
+   where e.path=object_path and d.user_id=auth.uid() for update of d;
+ end if;
+ return exists (
  select 1 from faculty_ranking_private.evidence e
  join faculty_ranking_private.dossiers d on d.id=e.dossier_id
  join faculty_ranking_private.teacher_accounts a on a.user_id=d.user_id
@@ -58,8 +63,8 @@ language sql security definer set search_path='' as $$
  (not write_access and faculty_ranking_private.ranking_admin())
  or (d.user_id=auth.uid() and a.status='approved' and a.roster_id=d.roster_id and r.active
  and (not write_access or (d.status in ('draft','returned') and i.is_open and p.published_at is null and p.deleted_at is null)))
- ))
-$$;
+ ));
+end $$;
 revoke all on function faculty_ranking_private.ranking_file_access(text,boolean) from public;
 grant execute on function faculty_ranking_private.ranking_file_access(text,boolean) to authenticated;
 create policy "ranking evidence read" on storage.objects for select to authenticated using(bucket_id='faculty-ranking-evidence' and faculty_ranking_private.ranking_file_access(name,false));
@@ -131,10 +136,10 @@ begin
   return jsonb_build_object(
   'accounts',coalesce((select jsonb_agg(to_jsonb(x) order by x.created_at desc) from faculty_ranking_private.teacher_accounts x),'[]'::jsonb),
   'roster',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'name',r.name,'department',r.department,'faculty',r.faculty) order by r.name) from faculty_ranking_private.roster r where r.active),'[]'::jsonb),
-  'periods',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'label',r.label,'published',r.published_at is not null,'open',coalesce(i.is_open,false),'ready',(select coalesce(sum(c.weight),0)=100 from faculty_ranking_private.criteria c where c.period_id=r.id)) order by r.created_at desc)
+  'periods',coalesce((select jsonb_agg(jsonb_build_object('id',r.id,'label',r.label,'published',r.published_at is not null,'open',coalesce(i.is_open,false),'ready',(select coalesce(sum(crit.weight),0)=100 from faculty_ranking_private.criteria crit where crit.period_id=r.id)) order by r.created_at desc)
    from faculty_ranking_private.periods r left join faculty_ranking_private.intake i on i.period_id=r.id where r.deleted_at is null),'[]'::jsonb),
-  'dossiers',coalesce((select jsonb_agg(to_jsonb(x)||jsonb_build_object('name',r.name,'department',r.department,'period',pr.label) order by x.updated_at desc)
-   from faculty_ranking_private.dossiers x join faculty_ranking_private.roster r on r.id=x.roster_id join faculty_ranking_private.periods pr on pr.id=x.period_id where pr.deleted_at is null and x.status<>'draft'),'[]'::jsonb));
+  'dossiers',coalesce((select jsonb_agg(to_jsonb(x)||jsonb_build_object('name',r.name,'department',r.department,'period',period_row.label) order by x.updated_at desc)
+   from faculty_ranking_private.dossiers x join faculty_ranking_private.roster r on r.id=x.roster_id join faculty_ranking_private.periods period_row on period_row.id=x.period_id where period_row.deleted_at is null and x.status<>'draft'),'[]'::jsonb));
  end if;
  if op='approve_account' or op='reject_account' then
   if not is_admin then raise exception 'access_denied'; end if;
@@ -200,6 +205,7 @@ begin
    update faculty_ranking_private.dossiers set status='returned',review_comment=note,updated_at=now() where id=d.id;
   else
    if exists(select 1 from faculty_ranking_private.evidence where dossier_id=d.id and review_status='pending') then raise exception 'files_pending'; end if;
+   if not exists(select 1 from faculty_ranking_private.evidence where dossier_id=d.id) or exists(select 1 from faculty_ranking_private.evidence x where x.dossier_id=d.id and not exists(select 1 from storage.objects o where o.bucket_id='faculty-ranking-evidence' and o.name=x.path)) then raise exception 'files_missing'; end if;
    if length(btrim(coalesce(p->>'ref',''))) not between 2 and 250 or jsonb_typeof(p->'scores') is distinct from 'object' then raise exception 'invalid_input'; end if;
    select updated_at into score_version from faculty_ranking_private.scores where period_id=pr.id and teacher_id=d.roster_id;
    -- One transaction, existing validated calculation and audit routine.
