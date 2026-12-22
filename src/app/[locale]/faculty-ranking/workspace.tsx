@@ -2,17 +2,18 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "@/i18n/routing";
-import { Download, RefreshCw, Search } from "lucide-react";
+import { Download, RefreshCw, Search, LayoutDashboard, Users, ClipboardCheck, CalendarDays, BarChart3, ListChecks, BookOpen, ShieldCheck, Contact, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { rankingCopy } from "@/lib/faculty-ranking/copy";
 import { parseRankingCsvRecords, rankingCsv } from "@/lib/faculty-ranking/csv";
 import type { SupplementLocale } from "@/lib/supplements/copy";
 import { AdminEvidenceWorkspace } from "./evidence-workspace";
-import { evidenceCopy } from "@/lib/faculty-ranking/evidence-copy";
+import { workspaceCopy } from "@/lib/faculty-ranking/workspace-copy";
+import styles from "./workspace.module.css";
 import { PublicationControls } from "./publication-controls";
 
 type Copy = typeof rankingCopy[SupplementLocale];
-type Tab = "final" | "overview" | "method" | "roster" | "access" | "evidence";
+type Tab = "home" | "registration" | "dossiers" | "intake" | "final" | "overview" | "method" | "roster" | "access";
 type Role = "admin" | "editor" | "viewer";
 type Period = {id:string; label:string; published_at:string|null; hidden_at?:string|null; methodology_ref:string|null; publication_ref:string|null};
 type Criterion = {id:string; label:string; max_value:number; weight:number};
@@ -42,7 +43,7 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   const [identity,setIdentity]=useState<string|null|undefined>();
   const currentIdentity=useRef<string|null|undefined>(undefined);
   const [state,setState]=useState<State|null>(null);
-  const [tab,setTab]=useState<Tab>("final");
+  const [tab,setTab]=useState<Tab>("home");
   const [error,setError]=useState("");
   const [notice,setNotice]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -54,16 +55,16 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
   },[client]);
   const refresh=useCallback(async (user:string,period?:string)=>{
     let data=await rpc("state",period?{period}:{}) as State;
-    if(!period && !data.period?.published_at) {
+    if(!period && data.role==="viewer" && !data.period?.published_at) {
       const latest=data.periods.find(item=>item.published_at);
       if(latest) data=await rpc("state",{period:latest.id}) as State;
     }
-    if(currentIdentity.current===user) setState(data);
+    if(currentIdentity.current===user){setState(data);if(data.role!=="admin")setTab(prev=>prev==="home"?"final":prev);}
   },[rpc]);
   useEffect(()=>{
     const {data:{subscription}}=client.auth.onAuthStateChange((_event,session)=>{
       const user=session?.user.id??null;
-      if(currentIdentity.current!==user){setState(null);setError("");setNotice(false);setTab("final");}
+      if(currentIdentity.current!==user){setState(null);setError("");setNotice(false);setTab("home");}
       currentIdentity.current=user;
       setIdentity(user);
     });
@@ -84,7 +85,7 @@ export function RankingWorkspace({locale}:{locale:SupplementLocale}) {
     const result=await rpc(op,{period:state?.period?.id,...payload});
     await refresh(identity,op==="delete_period"?undefined:result?.period ?? state?.period?.id);
     if(op==="publish"||op==="delete_period") setTab("final");
-    if(op==="hide") setTab("overview");
+    if(op==="hide") setTab("final");
   },true);
   const message=error.includes("dossiers_pending")?({ru:"Завершите проверку отправленных и возвращённых досье перед публикацией.",uz:"E’lon qilişdan oldin dosyelarni tekşirişni yakunlang.",en:"Complete submitted and returned dossiers before publishing."}[locale]):error.includes("criteria_have_dossiers")?({ru:"Нельзя менять критерии или удалять период с досье преподавателей.",uz:"Dosyeli davrni öçirib yoki mezonlarni özgartirib bölmaydi.",en:"Criteria and periods with dossiers cannot be removed."}[locale]):t[errorKeys[error as keyof typeof errorKeys]??"failed"];
   const live=identity && state;
@@ -137,14 +138,22 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
   const options=(column:"department"|"faculty")=>[...new Set(state.rows.map(row=>row[column]))].sort((a,b)=>a.localeCompare(b,locale));
   const [rowOrder,setRowOrder] = useState("place");
   const filtered=state.rows.filter(row=>(tab!=="final"||row.total!==null)&&(!dept||row.department===dept)&&(!faculty||row.faculty===faculty)
-    &&row.name.toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
+    &&[row.name,row.department,row.faculty].join(" ").toLocaleLowerCase(locale).includes(query.trim().toLocaleLowerCase(locale)));
   filtered.sort((a,b)=>{
     if(rowOrder==="name")return a.name.localeCompare(b.name,locale);
     if(rowOrder==="department")return a.department.localeCompare(b.department,locale)||a.name.localeCompare(b.name,locale);
     return (a.place??Infinity)-(b.place??Infinity)||a.name.localeCompare(b.name,locale);
   });
   const sortLabel={ru:"Сортировка",uz:"Saralash",en:"Sort by"}[locale];
-  const tabs=(["final","overview","evidence","method","roster","access"] as const).filter(x=>canManage||x==="final"||x==="method"||(x==="overview"&&state.role==="editor"));
+  const w=workspaceCopy[locale];
+  const groups:{label:string;items:{key:Tab;label:string;icon:LucideIcon}[]}[]=[
+    {label:w.workflow,items:[{key:"home",label:w.home,icon:LayoutDashboard},{key:"registration",label:w.registration,icon:Users},{key:"dossiers",label:w.dossiers,icon:ClipboardCheck},{key:"intake",label:w.intake,icon:CalendarDays}]},
+    {label:w.ranking,items:[{key:"final",label:w.results,icon:BarChart3},{key:"overview",label:w.manual,icon:ListChecks}]},
+    {label:w.settings,items:[{key:"method",label:t.method,icon:BookOpen},{key:"roster",label:w.roster,icon:Contact},{key:"access",label:t.access,icon:ShieldCheck}]}
+  ];
+  const allowed=(key:Tab)=>canManage||key==="final"||key==="method"||(key==="overview"&&state.role==="editor");
+  const flowTab=tab==="home"||tab==="registration"||tab==="dossiers"||tab==="intake";
+  const title=groups.flatMap(g=>[...g.items]).find(i=>i.key===tab)?.label??t.title;
   const [importLine, setImportLine] = useState<number | null>(null);
   const lineLabel = {ru:"Строка CSV",uz:"CSV satri",en:"CSV line"}[locale];
   function download(filename:string,rows:(string|number|null|undefined)[][]) {
@@ -182,10 +191,12 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
       reportError("csv_invalid");
     }
   }
-  return <>
-    <nav className="ranking-tabs" aria-label={t.title}>{tabs.map(key=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{key==="evidence"?evidenceCopy[locale].admin:t[key]}</button>)}</nav>
-    {tab==="evidence"&&canManage&&<AdminEvidenceWorkspace locale={locale}/>}
-    {canManage&&period&&(tab==="final"||tab==="overview")&&<PublicationControls t={t} period={period} busy={busy} scored={rated.length}
+  return <div className={styles.shell}>
+    <nav className={styles.nav} aria-label={t.title}>{groups.map(g=>{const items=g.items.filter(i=>allowed(i.key));return items.length>0&&<div className={styles.navGroup} key={g.label}><span className={styles.navLabel}>{g.label}</span>{items.map(({key,label,icon:Icon})=><button type="button" key={key} className={styles.navButton} aria-current={tab===key?"page":undefined} onClick={()=>setTab(key)}><Icon size={18} aria-hidden/> {label}</button>)}</div>})}</nav>
+    <div className={styles.content}>
+    {!flowTab&&<div className={styles.hero}><div><h2>{title}</h2><p>{period?.label??w.noPeriod}</p></div><a className="rounded-lg border border-white/40 px-3 py-2 text-sm font-semibold text-white" href={`/${locale}/faculty-ranking`}>{w.public}</a></div>}
+    {canManage&&flowTab&&<AdminEvidenceWorkspace locale={locale} section={tab} periodId={period?.id} onNavigate={setTab}/>}
+    {canManage&&period&&tab==="final"&&<PublicationControls t={t} period={period} busy={busy} scored={rated.length}
       onHide={()=>void run("hide")} onPublish={ref=>void run("publish",{ref})}
       onDelete={()=>void run("delete_period",{confirm:period.label})} />}
     {tab==="overview"&&<>
@@ -214,17 +225,17 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
       </details>}
     </>}
     {tab==="final"&&!published&&<section className="portal-panel">
-      <h2>{t.final}</h2><p>{period?.hidden_at?t.hiddenHelp:t.unpublishedHelp}</p>
+      <h2>{w.draftPreview}</h2><p>{period?.hidden_at?t.hiddenHelp:t.unpublishedHelp}</p>
       {state.role!=="viewer"&&<div className="ranking-row"><Button onClick={()=>setTab("overview")}>{t.overview}</Button></div>}
     </section>}
-    {(tab==="overview"||(tab==="final"&&published))&&<>
+    {(tab==="overview"||(tab==="final"&&(published||canManage)))&&<>
       <section className="portal-panel">
         <div className="ranking-table-header">
           <h2>{tab==="final"?t.final:t.overview}</h2>
           <Button disabled={!filtered.length} onClick={()=>download("faculty-ranking.csv",[[t.rank,t.name,t.department,t.faculty,t.score],...filtered.map(r=>[r.place,r.name,r.department,r.faculty,r.total])])}><Download size={16}/>{t.export}</Button>
         </div>
         {tab==="final"&&<div className="ranking-publication-banner">
-          <span className="ranking-tag">{t.published}</span><strong>{period?.label}</strong>
+          <span className="ranking-tag">{published?t.published:period?.hidden_at?t.hidden:t.draft}</span><strong>{period?.label}</strong>
           {period?.published_at&&<time dateTime={period.published_at}>{new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeZone:"Asia/Tashkent"}).format(new Date(period.published_at))}</time>}
           {period?.publication_ref&&<span>{t.publicationDecision} {period.publication_ref}</span>}
         </div>}
@@ -290,7 +301,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
       <p>{t.sourceRoster}</p>
       {editRoster&&<RosterForm key={editRoster} row={state.roster.find(r=>r.id===editRoster)} t={t} busy={busy} run={run} finish={()=>setEditRoster("")} />}
       <Input label={t.search}><input type="search" value={rosterQuery} onChange={e=>setRosterQuery(e.target.value)} /></Input>
-      <ul className="ranking-roster-list">{state.roster.filter(row=>row.name.toLocaleLowerCase(locale).includes(rosterQuery.trim().toLocaleLowerCase(locale))).map(row=><li key={row.id}><span><strong>{row.name}</strong><small>{row.department} · {row.faculty}</small></span><Button onClick={()=>setEditRoster(row.id)}>{t.change}</Button></li>)}</ul>
+      <ul className="ranking-roster-list">{state.roster.filter(row=>[row.name,row.department,row.faculty].join(" ").toLocaleLowerCase(locale).includes(rosterQuery.trim().toLocaleLowerCase(locale))).map(row=><li key={row.id}><span><strong>{row.name}</strong><small>{row.department} · {row.faculty}</small></span><Button onClick={()=>setEditRoster(row.id)}>{t.change}</Button></li>)}</ul>
     </section>}
     {tab==="access"&&canManage&&<section className="portal-panel">
       <h2>{t.access}</h2>
@@ -306,7 +317,7 @@ function Dashboard({state,locale,busy,run,reportError,tab,setTab}:{
         {" · "}{a.action==="scores"?t.edit:a.action==="publish"?t.publish:a.action==="republish"?t.republish:a.action==="delete_period"?t.deletePeriod:a.action==="methodology"?t.method:t.hide}{a.teacher&&` · ${a.teacher}`}
         <small>{a.actor}</small></span></li>)}</ul></>}
     </section>}
-  </>;
+  </div></div>;
 }
 
 function CriterionForm({criterion,t,run,busy}:{criterion?:Criterion;t:Copy;run:Run;busy:boolean}) {
