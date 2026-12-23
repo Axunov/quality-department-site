@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing";
 
 import { supplementPortalLink } from "@/lib/supplements/portal-config";
 import SiteChrome from "@/components/layout/SiteChrome";
+import WinterSnow from "@/components/layout/WinterSnow";
 import type { Metadata } from "next";
 import "../globals.css";
 import { ScrollProgressBar } from "@/components/motion/UnifiedMotion";
@@ -98,6 +99,7 @@ export default async function LocaleLayout({
       </head>
       <body>
         <ScrollProgressBar/>
+        <WinterSnow locale={locale}/>
         <a href="#main-content" className="skip-link">{skipLabel}</a>
         <NextIntlClientProvider locale={locale} messages={messages}>
           <SiteChrome supplementHref={supplementPortalLink(locale)}><div id="main-content" tabIndex={-1}>{children}</div></SiteChrome>
