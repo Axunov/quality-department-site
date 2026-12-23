@@ -15,7 +15,11 @@ test("rating evidence is private, links roster once, and preserves published res
 });
 test("teacher registration and administrator document review are integrated in independent ranking",()=>{
  const ui=read("src/app/[locale]/faculty-ranking/evidence-workspace.tsx");
- assert.match(ui,/auth.signUp/);
+ assert.match(ui,/functions\.invoke[\s\S]*?\("faculty-ranking-register"/);
+ const register=read("supabase/functions/faculty-ranking-register/index.ts");
+ assert.match(register,/auth\.admin\.createUser/);
+ assert.match(register,/faculty_ranking_registration_gate/);
+ assert.match(register,/faculty_ranking_registration_finish/);
  assert.match(ui,/reserve_file/);
  assert.match(ui,/review_file/);
  assert.match(ui,/action\("assess"/);
