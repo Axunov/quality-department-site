@@ -68,7 +68,7 @@ const flakes = Array.from({ length: 28 }, (_, i) => {
     crystal,
     style: {
       "--snow-x": `${(i * 37.3 + 3) % 100}%`,
-      "--snow-size": `${crystal ? 10 + (i % 3) * 2 : 3 + i % 4}px`,
+      "--snow-size": `${crystal ? 15 + (i % 3) * 2 : 4 + i % 4}px`,
       "--snow-duration": `${14 + (i * 7 % 13)}s`,
       "--snow-delay": `-${(i * 4.7 + 2) % 24}s`,
       "--snow-drift": `${(i % 2 ? 1 : -1) * (14 + (i * 13 % 44))}px`,
