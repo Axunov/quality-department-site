@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { requireAdminMfa } from "@/lib/adminSecurity";
 import { getLocale } from "next-intl/server";
 import { surveyText } from "@/lib/surveyI18n";
 import NewsEditForm from "@/components/admin/NewsEditForm";
@@ -10,6 +12,7 @@ export default async function EditNewsPage({
   params: Promise<{ slug: string }>;
 }) {
   const currentLocale = await getLocale();
+  if (!await requireAdminMfa()) redirect(`/${currentLocale}/admin/login`);
   const tr = (text: string) => surveyText(currentLocale, text);
 
   const { slug } = await params;

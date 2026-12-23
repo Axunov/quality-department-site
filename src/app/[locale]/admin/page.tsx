@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { requireAdminMfa } from "@/lib/adminSecurity";
 import { getNews } from "@/services/news.service";
 import { getDocuments } from "@/services/documents.service";
 import { getEmployees } from "@/services/employees.service";
@@ -77,6 +79,7 @@ export default async function AdminDashboardPage({
   const currentLocale: "ru" | "uz" | "en" =
     locale === "uz" || locale === "en" ? locale : "ru";
 
+  if (!await requireAdminMfa()) redirect(`/${currentLocale}/admin/login`);
   const t = labels[currentLocale];
 
   const [news, documents, employees] = await Promise.all([

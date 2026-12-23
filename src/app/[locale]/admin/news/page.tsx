@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { requireAdminMfa } from "@/lib/adminSecurity";
 import { getLocale } from "next-intl/server";
 import { surveyText } from "@/lib/surveyI18n";
 import { getNews } from "@/services/news.service";
@@ -6,6 +8,7 @@ import AdminNewsTable from "@/components/admin/AdminNewsTable";
 
 export default async function AdminNewsPage() {
   const currentLocale = await getLocale();
+  if (!await requireAdminMfa()) redirect(`/${currentLocale}/admin/login`);
   const tr = (text: string) => surveyText(currentLocale, text);
 
   const news = await getNews();
