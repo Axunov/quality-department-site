@@ -13,7 +13,8 @@ test("production browser output and privileged routes are hardened", async () =>
   assert.match(config, /productionBrowserSourceMaps:\s*false/);
   assert.match(config, /frame-ancestors 'none'/);
   assert.match(config, /X-Frame-Options", value: "DENY/);
-  assert.match(config, /source: "\/api\/admin\/:path\*"/);
+  assert.match(config, /"\/api\/admin\/:path\*"/);
+  assert.match(config, /map\(source => \(\{ source, headers: privateHeaders \}\)\)/);
   assert.match(config, /private, no-store/);
   assert.match(proxy, /currentLevel === "aal2"/);
   assert.match(proxy, /app_metadata\?\.role === "admin"/);
