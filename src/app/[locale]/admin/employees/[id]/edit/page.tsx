@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { requireAdminMfa } from "@/lib/adminSecurity";
 import { getLocale } from "next-intl/server";
 import { surveyText } from "@/lib/surveyI18n";
 import EmployeeEditForm from "@/components/admin/EmployeeEditForm";
@@ -12,6 +14,7 @@ export default async function EmployeeEditPage({
   params: Promise<{ locale: string; id: string }>;
 }) {
   const currentLocale = await getLocale();
+  if (!await requireAdminMfa()) redirect(`/${currentLocale}/admin/login`);
   const tr = (text: string) => surveyText(currentLocale, text);
 
   const { id } = await params;

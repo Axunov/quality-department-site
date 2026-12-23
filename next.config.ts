@@ -34,15 +34,24 @@ const nextConfig: NextConfig = {
       "frame-ancestors 'none'",
       "object-src 'none'",
       "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+      "script-src-attr 'none'",
+      "worker-src 'self' blob:",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob: https://*.supabase.co",
       `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com${supplementsOrigin}`,
-      "frame-src https://www.google.com https://maps.google.com https://challenges.cloudflare.com",
+      "frame-src 'self' blob: https://www.google.com https://maps.google.com https://challenges.cloudflare.com",
       "media-src 'self' blob: https://*.supabase.co",
       "font-src 'self' data:",
       "upgrade-insecure-requests",
     ].join("; ");
 
+    const privateHeaders = [
+      { key: "Cache-Control", value: "private, no-store, max-age=0" },
+      { key: "Netlify-CDN-Cache-Control", value: "no-store" },
+      { key: "Pragma", value: "no-cache" },
+      { key: "Referrer-Policy", value: "no-referrer" },
+      { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
+    ];
     return [
       {
         source: "/:path*",
@@ -57,25 +66,24 @@ const nextConfig: NextConfig = {
           { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
           { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()" },
         ],
       },
-      {
-        source: "/:locale/admin/:path*",
-        headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
-          { key: "Cache-Control", value: "private, no-store, max-age=0" },
-          { key: "Pragma", value: "no-cache" },
-        ],
-      },
-      {
-        source: "/api/admin/:path*",
-        headers: [
-          { key: "Cache-Control", value: "private, no-store, max-age=0" },
-          { key: "Pragma", value: "no-cache" },
-          { key: "X-Robots-Tag", value: "noindex, nofollow, noarchive, nosnippet" },
-        ],
-      },
+      ...[
+        "/:locale/admin/:path*",
+        "/:locale/teacher/:path*",
+        "/:locale/student/:path*",
+        "/:locale/faculty-ranking/teacher/:path*",
+        "/:locale/faculty-ranking/manage/:path*",
+        "/:locale/supplement-portal/:path*",
+        "/:locale/accreditation/:path*",
+        "/api/admin/:path*",
+        "/api/student/:path*",
+        "/api/teacher/:path*",
+        "/api/accreditation/:path*",
+        "/api/faculty-ranking/auth/:path*",
+        "/api/public-appeals/track",
+      ].map(source => ({ source, headers: privateHeaders })),
     ];
   },
 };

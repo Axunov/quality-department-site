@@ -7,8 +7,17 @@ import { updateSession } from "./lib/supabase/proxy";
 const intlMiddleware = createMiddleware(routing);
 
 export default async function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  const isApi = path === "/api" || path.startsWith("/api/");
+  // Browser-based CSRF defense. Route and database authorization remain mandatory.
+  if (isApi && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+    const origin = request.headers.get("origin");
+    if (request.headers.get("sec-fetch-site") === "cross-site" ||
+        (origin !== null && origin !== request.nextUrl.origin && request.headers.get("sec-fetch-site") !== "same-origin")) {
+      return NextResponse.json({ error: "forbidden_origin" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+    }
+  }
   if (!accreditationEnabled) {
-    const path = request.nextUrl.pathname;
     const headers = { "Cache-Control": "no-store" };
     if (isAccreditationApi(path)) {
       return NextResponse.json({ error: "accreditation_paused" }, { status: 503, headers });
@@ -21,6 +30,9 @@ export default async function proxy(request: NextRequest) {
       return NextResponse.redirect(target, { status: 307, headers });
     }
   }
+
+  // API routes must not be locale-rewritten. They enforce their own authorization.
+  if (isApi) return NextResponse.next();
 
   const authResponse = await updateSession(request);
 
@@ -38,5 +50,5 @@ export default async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/accreditation/:path*", "/api/admin/accreditation/:path*", "/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
+  matcher: ["/api/:path*", "/((?!api|trpc|_next|_vercel|.*\\..*).*)"],
 };
