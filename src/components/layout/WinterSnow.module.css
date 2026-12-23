@@ -1,0 +1,70 @@
+/* A decorative viewport overlay, isolated from page layout and pointer input. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  contain: strict;
+}
+.layer > span {
+  position: absolute;
+  top: -24px;
+  left: var(--snow-x);
+  width: var(--snow-size);
+  height: var(--snow-size);
+  opacity: var(--snow-opacity);
+  animation: snowfall var(--snow-duration) var(--snow-delay) linear infinite;
+  pointer-events: none;
+}
+.dot {
+  border-radius: 50%;
+  background: #f4faff;
+  box-shadow: 0 0 2px 0.5px #7398b7;
+}
+.crystal {
+  color: #f4faff;
+  font-size: var(--snow-size);
+  line-height: 1;
+  text-shadow: 0 0 1px #6087a7, 0 1px 3px #7398b7;
+  text-align: center;
+}
+@keyframes snowfall {
+  from { transform: translate3d(0, -8px, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--snow-drift), calc(50vh + 18px), 0) rotate(90deg); }
+  to { transform: translate3d(0, calc(100vh + 48px), 0) rotate(180deg); }
+}
+.toggle {
+  position: fixed;
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(10px, env(safe-area-inset-left));
+  z-index: 86;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid #527f9f;
+  background: #234b69;
+  color: #f5fbff;
+  box-shadow: 0 2px 8px #173b542b;
+  cursor: pointer;
+  font-size: 21px;
+  line-height: 1;
+}
+.toggle[aria-pressed="false"] {
+  background: #eef3f7;
+  color: #50697b;
+  border-color: #9eafbb;
+}
+.toggle:focus-visible {
+  outline: 3px solid #0ea5e9;
+  outline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .layer > span:nth-child(n+15) { display: none; }
+}
+@media (prefers-reduced-motion: reduce), print {
+  .layer, .toggle { display: none !important; }
+}
